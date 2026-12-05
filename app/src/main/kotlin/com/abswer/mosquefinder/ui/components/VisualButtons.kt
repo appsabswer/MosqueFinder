@@ -398,17 +398,18 @@ fun VisualEmeraldCompactCta(
   }
 }
 
-fun localTimeGreetingBn(): String {
-  val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-  return when (hour) {
-    in 4..5 -> "আসসালামু আলাইকুম • ফজরের বরকত"
-    in 6..11 -> "আসসালামু আলাইকুম • শুভ সকাল"
-    in 12..15 -> "আসসালামু আলাইকুম • যোহরের ওয়াক্ত"
-    in 16..17 -> "আসসালামু আলাইকুম • আসরের সময়"
-    in 18..19 -> "আসসালামু আলাইকুম • মাগরিবের সন্ধ্যা"
-    else -> "আসসালামু আলাইকুম • শুভ রাত্রি"
+fun islamicGreetingForHour(hour: Int): String =
+  when (hour) {
+    in 4..5 -> "আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহ • ফজরের বরকতময় প্রহর"
+    in 6..11 -> "আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহ • ইশরাক ও চাশতের বরকতময় সময়"
+    in 12..15 -> "আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহ • যোহরের ওয়াক্ত"
+    in 16..17 -> "আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহ • আসরের ওয়াক্ত"
+    in 18..19 -> "আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহ • মাগরিবের ওয়াক্ত"
+    in 20..23 -> "আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহ • এশার প্রশান্ত ওয়াক্ত"
+    else -> "আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহ • তাহাজ্জুদ ও দোয়ার প্রহর"
   }
-}
+
+fun localTimeGreetingBn(): String = islamicGreetingForHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
 
 private data class QuadColors(
   val start: Color,

@@ -32,7 +32,7 @@
     <string name="empty_no_results">কোনো মসজিদ পাওয়া যায়নি</string>
 
     <!-- Sign-In & Consent -->
-    <string name="signin_title">আসসালামু আলাইকুম</string>
+    <string name="signin_title">আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহ</string>
     <string name="signin_desc">আপনার এলাকার যাচাইকৃত আহলে সুন্নাত ওয়াল জামাতের মসজিদ খুঁজতে, জামাতের সময় দেখতে এবং নতুন মসজিদের তথ্য যোগ করতে Google অ্যাকাউন্ট দিয়ে সাইন-ইন করুন।</string>
     <string name="signin_google_button">Google দিয়ে সাইন-ইন করুন</string>
     <string name="signin_terms_checkbox">আমি ব্যবহারের শর্তাবলি ও প্রাইভেসি পলিসি পড়েছি এবং সম্মত আছি।</string>
