@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "457720872137",
+    "project_id": "sunnimasjidfinder",
+    "storage_bucket": "sunnimasjidfinder.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:457720872137:android:c6f5a4611c1ae88c5ae118",
+        "android_client_info": {
+          "package_name": "com.abswer.mosquefinder"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "457720872137-5h1qch63q2sl8c1up3bij57f19i4i7rm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.abswer.mosquefinder",
+            "certificate_hash": "b1d1be341b5c715c74eada5d5fedc25008a9843f"
+          }
+        },
+        {
+          "client_id": "457720872137-0dtj9asrh7o2aq2og4bul5d81avjl6h4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCP8QyslJyddaAVuKXO89Vwlj0W05NwqbY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "457720872137-0dtj9asrh7o2aq2og4bul5d81avjl6h4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

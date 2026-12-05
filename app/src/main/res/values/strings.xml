@@ -1,0 +1,268 @@
+<resources>
+    <string name="app_name">সুন্নি মসজিদ ফাইন্ডার</string>
+    <string name="app_subtitle">আহলে সুন্নাত ওয়াল জামাতের যাচাইকৃত মসজিদ নির্দেশিকা</string>
+
+    <!-- Hosting / Policy URLs (update after Firebase Hosting deploy) -->
+    <string name="url_privacy_policy">https://sunnimasjidfinder.web.app/privacy.html</string>
+    <string name="url_terms_of_service">https://sunnimasjidfinder.web.app/terms.html</string>
+    <string name="url_delete_account">https://sunnimasjidfinder.web.app/delete-account.html</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_nearby">কাছের</string>
+    <string name="nav_map">ম্যাপ</string>
+    <string name="nav_add">যোগ করুন</string>
+    <string name="nav_favorites">ফেভারিট</string>
+    <string name="nav_profile">প্রোফাইল</string>
+
+    <!-- Common Actions -->
+    <string name="btn_retry">আবার চেষ্টা করুন</string>
+    <string name="btn_cancel">বাতিল</string>
+    <string name="btn_save">সংরক্ষণ</string>
+    <string name="btn_close">বন্ধ করুন</string>
+    <string name="btn_next">পরবর্তী</string>
+    <string name="btn_previous">পূর্ববর্তী</string>
+    <string name="btn_submit">জমা দিন</string>
+    <string name="btn_refresh">রিফ্রেশ</string>
+    <string name="btn_directions">পথনির্দেশ</string>
+    <string name="btn_share">শেয়ার</string>
+    <string name="btn_view_photo">ছবি দেখুন</string>
+    <string name="btn_report">ভুল রিপোর্ট</string>
+    <string name="btn_browse_search">জেলা ও নাম দিয়ে খুঁজুন</string>
+    <string name="loading_text">লোড হচ্ছে…</string>
+    <string name="empty_no_results">কোনো মসজিদ পাওয়া যায়নি</string>
+
+    <!-- Sign-In & Consent -->
+    <string name="signin_title">আসসালামু আলাইকুম</string>
+    <string name="signin_desc">আপনার এলাকার যাচাইকৃত আহলে সুন্নাত ওয়াল জামাতের মসজিদ খুঁজতে, জামাতের সময় দেখতে এবং নতুন মসজিদের তথ্য যোগ করতে Google অ্যাকাউন্ট দিয়ে সাইন-ইন করুন।</string>
+    <string name="signin_google_button">Google দিয়ে সাইন-ইন করুন</string>
+    <string name="signin_terms_checkbox">আমি ব্যবহারের শর্তাবলি ও প্রাইভেসি পলিসি পড়েছি এবং সম্মত আছি।</string>
+    <string name="signin_read_terms">শর্তাবলি পড়ুন</string>
+    <string name="signin_read_privacy">প্রাইভেসি পলিসি</string>
+    <string name="signin_accept_terms_first">সাইন-ইন করার আগে শর্তাবলি ও প্রাইভেসি পলিসিতে সম্মতি দিন।</string>
+    <string name="signin_failed">সাইন-ইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।</string>
+    <string name="signin_placeholder_warning">সতর্কতা: এখনো প্রকৃত Firebase google-services.json সংযুক্ত হয়নি।</string>
+    <string name="blocked_account_banner">আপনার অ্যাকাউন্টটি নীতিমালা ভঙ্গের কারণে সাময়িকভাবে সীমিত করা হয়েছে।</string>
+
+    <!-- Location Permission -->
+    <string name="location_title">কাছের মসজিদ খুঁজতে লোকেশন দরকার</string>
+    <string name="location_desc">আপনার বর্তমান অবস্থানের সবচেয়ে কাছের মসজিদ ও দূরত্ব দেখাতে শুধুমাত্র অ্যাপ চালু থাকা অবস্থায় লোকেশন ব্যবহার করা হবে। ব্যাকগ্রাউন্ড লোকেশন কখনোই নেওয়া হয় না।</string>
+    <string name="location_allow_btn">লোকেশন অনুমতি দিন</string>
+    <string name="location_skip_district_btn">অনুমতি ছাড়া জেলা বেছে নিন</string>
+    <string name="location_denied_hint">লোকেশন অনুমতি দেওয়া হয়নি। নিচ থেকে আপনার জেলা বেছে নিয়ে মসজিদ খুঁজুন।</string>
+
+    <!-- Nearby Screen -->
+    <string name="nearby_title">কাছের মসজিদ</string>
+    <string name="nearby_select_district">জেলা নির্বাচন</string>
+    <string name="nearby_syncing_pack">জেলা প্যাক সিঙ্ক হচ্ছে…</string>
+    <string name="nearby_synced_count">%1$dটি মসজিদ ফোনে সংরক্ষিত</string>
+    <string name="nearby_radius_km">%1$d কিমি</string>
+    <string name="nearby_distance_km">%.1f কিমি দূরে</string>
+    <string name="nearby_distance_m">%d মিটার দূরে</string>
+    <string name="nearby_empty_hint">এই দূরত্বের মধ্যে কোনো মসজিদ পাওয়া যায়নি।</string>
+    <string name="nearby_empty_sub">দয়া করে নিকটবর্তী অন্য স্থান বা বেশি দূরত্ব দেখুন।</string>
+    <string name="nearby_no_district_pack">এখনো কোনো জেলার ডাটা নামানো হয়নি। জেলা বেছে রিফ্রেশ করুন।</string>
+
+    <!-- Map Screen -->
+    <string name="map_search_this_area">এই এলাকায় খুঁজুন</string>
+    <string name="map_attribution">© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors</string>
+    <string name="map_my_location">আমার অবস্থান</string>
+    <string name="map_filter_women">মহিলাদের নামাজ</string>
+    <string name="map_filter_parking">পার্কিং</string>
+    <string name="map_filter_musafir">মুসাফির থাকা</string>
+    <string name="map_filter_verified">সরেজমিন যাচাইকৃত</string>
+    <string name="map_view_details">বিস্তারিত দেখুন</string>
+
+    <!-- Browse & Search Screen -->
+    <string name="search_title">খুঁজুন ও ব্রাউজ করুন</string>
+    <string name="search_hint">মসজিদের নাম বা মহল্লা লিখুন…</string>
+    <string name="search_division_all">সব বিভাগ</string>
+    <string name="search_district_all">সব জেলা</string>
+    <string name="search_upazila_all">সব উপজেলা/থানা</string>
+    <string name="search_filter_title">ফিল্টার</string>
+    <string name="search_badge_all">সব ব্যাজ</string>
+    <string name="search_sync_district_btn">নির্বাচিত জেলা সিঙ্ক করুন</string>
+
+    <!-- Mosque Types -->
+    <string name="type_jame">জামে মসজিদ</string>
+    <string name="type_panjegana">পাঞ্জেগানা মসজিদ</string>
+    <string name="type_madrasa">মাদরাসা সংলগ্ন মসজিদ</string>
+    <string name="type_khankah_mazar">খানকাহ বা মাজার সংলগ্ন</string>
+
+    <!-- Trust Badges -->
+    <string name="badge_field_verified">সরেজমিন যাচাইকৃত</string>
+    <string name="badge_community_confirmed">কমিউনিটি নিশ্চিত</string>
+    <string name="badge_approved">অনুমোদিত</string>
+    <string name="badge_needs_reverification">পুনঃযাচাই দরকার</string>
+
+    <!-- Facility 3-state -->
+    <string name="facility_yes">আছে</string>
+    <string name="facility_no">নেই</string>
+    <string name="facility_unknown">জানা নেই</string>
+
+    <!-- Mosque Detail -->
+    <string name="detail_title">মসজিদের বিস্তারিত</string>
+    <string name="detail_photo_section">মসজিদের ছবি</string>
+    <string name="detail_photo_quota_hint">ডাটা বাঁচাতে ছবি ট্যাপ করলে তবেই ডাউনলোড হয় (≤ ৫০ KB)।</string>
+    <string name="detail_no_photo">এই মসজিদের কোনো ছবি যোগ করা হয়নি।</string>
+    <string name="detail_address_section">ঠিকানা ও অবস্থান</string>
+    <string name="detail_jamat_section">জামাতের সময়সূচি</string>
+    <string name="detail_amal_section">আমল ও কার্যক্রম</string>
+    <string name="detail_facilities_section">সুবিধাদি</string>
+    <string name="detail_institutions_section">প্রতিষ্ঠান ও সেবা</string>
+    <string name="detail_officials_section">দায়িত্বশীল</string>
+    <string name="detail_history_section">প্রতিষ্ঠা ও সংক্ষিপ্ত ইতিহাস</string>
+    <string name="detail_favorite_added">ফেভারিটে যোগ করা হয়েছে</string>
+    <string name="detail_favorite_removed">ফেভারিট থেকে সরানো হয়েছে</string>
+    <string name="detail_share_template">%1$s (%2$s)\nঠিকানা: %3$s\nগুগল ম্যাপস: https://maps.google.com/?q=%4$.6f,%5$.6f</string>
+    <string name="detail_no_maps_app">গুগল ম্যাপস বা ব্রাউজার খোলা যায়নি।</string>
+
+    <!-- Prayer & Facility labels -->
+    <string name="prayer_fajr">ফজর</string>
+    <string name="prayer_zuhr">যোহর</string>
+    <string name="prayer_asr">আসর</string>
+    <string name="prayer_maghrib">মাগরিব</string>
+    <string name="prayer_maghrib_offset">সূর্যাস্তের %1$d মিনিট পর</string>
+    <string name="prayer_isha">এশা</string>
+    <string name="prayer_jumah_khutba">জুমার খুতবা</string>
+    <string name="prayer_jumah_jamat">জুমার জামাত</string>
+    <string name="prayer_eid">ঈদের জামাত</string>
+    <string name="prayer_tarawih">তারাবিহ</string>
+
+    <string name="amal_milad_qiyam">মিলাদ-কিয়াম</string>
+    <string name="amal_salat_salam">সালাত-সালাম</string>
+    <string name="amal_eid_miladunnabi">ঈদে মিলাদুন্নবী (সা.)</string>
+    <string name="amal_giyarvi_barvi">গিয়ারভী ও বারভী শরীফ</string>
+    <string name="amal_khatme_ghausia">খতমে গাউসিয়া</string>
+    <string name="amal_weekly_dars">সাপ্তাহিক দরস ও মাহফিল</string>
+    <string name="amal_imam_lineage">সুন্নি আকীদা/শিক্ষাপ্রতিষ্ঠান যাচাই</string>
+
+    <string name="fac_women_prayer">মহিলাদের নামাজের জায়গা</string>
+    <string name="fac_wudu">ওযুখানা</string>
+    <string name="fac_toilet">টয়লেট</string>
+    <string name="fac_ghusl">গোসলখানা</string>
+    <string name="fac_musafir">মুসাফিরের থাকার ব্যবস্থা</string>
+    <string name="fac_parking">পার্কিং</string>
+    <string name="fac_wheelchair">হুইলচেয়ার র‍্যাম্প</string>
+    <string name="fac_power_backup">বিদ্যুৎ ব্যাকআপ</string>
+    <string name="fac_ac">এসি</string>
+    <string name="fac_capacity">ধারণক্ষমতা (জন)</string>
+
+    <string name="inst_maktab">মক্তব</string>
+    <string name="inst_hifz">হিফজখানা</string>
+    <string name="inst_madrasa">সংলগ্ন মাদরাসা</string>
+    <string name="inst_janaza">জানাজা ও লাশ গোসল</string>
+    <string name="inst_library">লাইব্রেরি</string>
+    <string name="inst_iftar">রমজানে ইফতার</string>
+
+    <!-- Report Dialog -->
+    <string name="report_title">তথ্য ভুল বা আপত্তি রিপোর্ট</string>
+    <string name="report_reason_wrong_location">ভুল অবস্থান বা ম্যাপ পিন</string>
+    <string name="report_reason_wrong_jamat">ভুল জামাতের সময়</string>
+    <string name="report_reason_akida_mismatch">আকীদা বা যাচাই তথ্য অমিল</string>
+    <string name="report_reason_duplicate">ডুপ্লিকেট মসজিদ</string>
+    <string name="report_reason_offensive">আপত্তিকর কন্টেন্ট বা ছবি</string>
+    <string name="report_details_hint">বিস্তারিত লিখুন (সর্বোচ্চ ৩০০ অক্ষর)</string>
+    <string name="report_submitted">আপনার রিপোর্ট জমা হয়েছে। অ্যাডমিন যাচাই করে ব্যবস্থা নেবেন।</string>
+
+    <!-- Add Mosque Wizard -->
+    <string name="add_title">নতুন মসজিদ যোগ করুন</string>
+    <string name="add_step_indicator">ধাপ %1$d / ৫</string>
+    <string name="add_step1_title">ধাপ ১: লোকেশন ও ঠিকানা</string>
+    <string name="add_step2_title">ধাপ ২: মসজিদের পরিচয়</string>
+    <string name="add_step3_title">ধাপ ৩: আকীদা যাচাই সূচক ও দায়িত্বশীল</string>
+    <string name="add_step4_title">ধাপ ৪: জামাতের সময় ও সুবিধাদি</string>
+    <string name="add_step5_title">ধাপ ৫: ছবি ও চূড়ান্ত রিভিউ</string>
+
+    <string name="add_use_current_gps">বর্তমান GPS ব্যবহার করুন</string>
+    <string name="add_pick_on_map">ম্যাপে পিন সরান/ট্যাপ করুন</string>
+    <string name="add_paste_maps_link">গুগল ম্যাপস লিংক পেস্ট করুন</string>
+    <string name="add_parse_link_btn">লিংক থেকে পিন নিন</string>
+    <string name="add_link_parsed">লোকেশন পাওয়া গেছে: %1$.5f, %2$.5f</string>
+    <string name="add_link_parse_failed">লিংক থেকে সঠিক স্থানাঙ্ক পাওয়া যায়নি।</string>
+
+    <string name="field_division_req">বিভাগ *</string>
+    <string name="field_district_req">জেলা *</string>
+    <string name="field_upazila_req">উপজেলা / থানা *</string>
+    <string name="field_village_req">গ্রাম / মহল্লা *</string>
+    <string name="field_union_opt">ইউনিয়ন বা ওয়ার্ড</string>
+    <string name="field_road_opt">রাস্তা</string>
+    <string name="field_postcode_opt">পোস্ট কোড</string>
+    <string name="field_station_opt">নিকটতম বাসস্ট্যান্ড বা স্টেশন</string>
+    <string name="field_landmark_opt">ল্যান্ডমার্ক</string>
+    <string name="field_entrance_opt">প্রবেশপথের বিবরণ</string>
+
+    <string name="field_name_bn_req">মসজিদের বাংলা নাম *</string>
+    <string name="field_type_req">মসজিদের ধরন *</string>
+    <string name="field_name_en_opt">ইংরেজি নাম (ঐচ্ছিক)</string>
+    <string name="field_nickname_opt">স্থানীয়/ডাকনাম (ঐচ্ছিক)</string>
+    <string name="field_est_year_opt">প্রতিষ্ঠার সাল (ঐচ্ছিক)</string>
+    <string name="field_history_opt">সংক্ষিপ্ত ইতিহাস (ঐচ্ছিক)</string>
+
+    <string name="field_indicator_required_hint">অন্তত একটি আহলে সুন্নাত যাচাই সূচক নির্বাচন করা বাধ্যতামূলক।</string>
+    <string name="field_imam_name_opt">ইমামের নাম ও শিক্ষাগত পরিচয়</string>
+    <string name="field_khatib_name_opt">খতিবের নাম ও শিক্ষাগত পরিচয়</string>
+    <string name="field_muazzin_name_opt">মুয়াজ্জিনের নাম</string>
+    <string name="field_committee_phone_opt">কমিটির মোবাইল নম্বর (ঐচ্ছিক)</string>
+    <string name="field_phone_consent">আমি দায়িত্বশীলের সম্মতি নিয়েই নম্বর দিচ্ছি (সম্মতি ছাড়া প্রকাশ করা হবে না)।</string>
+
+    <string name="add_pick_photo_btn">গ্যালারি থেকে ছবি বাছুন (≤ ৫০ KB)</string>
+    <string name="add_remove_photo_btn">ছবি সরান</string>
+    <string name="add_photo_compressed_info">ছবি WebP হিসেবে সংকুচিত হয়েছে: %1$d KB</string>
+    <string name="add_cooldown_error">অনুগ্রহ করে দুটি সাবমিশনের মাঝে অন্তত ২ মিনিট অপেক্ষা করুন।</string>
+    <string name="add_submit_success">ধন্যবাদ! মসজিদটি অনুমোদনের জন্য পাঠানো হয়েছে।</string>
+
+    <!-- My Submissions -->
+    <string name="submissions_title">আমার সাবমিশন</string>
+    <string name="status_pending">পেন্ডিং</string>
+    <string name="status_approved">অনুমোদিত</string>
+    <string name="status_needs_revision">সংশোধন দরকার</string>
+    <string name="status_rejected">বাতিল</string>
+    <string name="submissions_edit_resubmit">সংশোধন করে আবার পাঠান</string>
+    <string name="submissions_empty">আপনি এখনো কোনো মসজিদ সাবমিট করেননি।</string>
+
+    <!-- Favorites -->
+    <string name="favorites_title">ফেভারিট মসজিদ</string>
+    <string name="favorites_empty">এখনো কোনো মসজিদ ফেভারিট করা হয়নি। মসজিদের বিস্তারিত পাতা থেকে হার্ট আইকনে ট্যাপ করে যোগ করুন।</string>
+
+    <!-- Profile & Settings -->
+    <string name="profile_title">প্রোফাইল ও সেটিংস</string>
+    <string name="profile_my_submissions">আমার সাবমিশনসমূহ</string>
+    <string name="profile_offline_districts">অফলাইন জেলা প্যাক</string>
+    <string name="profile_sync_all_btn">ক্যাটালগ ও জেলা সিঙ্ক করুন</string>
+    <string name="profile_dark_mode">ডার্ক মোড</string>
+    <string name="profile_large_font">বড় ফন্ট</string>
+    <string name="profile_admin_panel">অ্যাডমিন প্যানেল</string>
+    <string name="profile_role_super_admin">ভূমিকা: সুপার অ্যাডমিন</string>
+    <string name="profile_role_moderator">ভূমিকা: জেলা মডারেটর</string>
+    <string name="profile_sign_out">সাইন-আউট</string>
+    <string name="profile_delete_account">অ্যাকাউন্ট মুছুন</string>
+    <string name="profile_delete_web_link">ওয়েব থেকে অ্যাকাউন্ট মোছার তথ্য</string>
+    <string name="profile_delete_confirm_title">অ্যাকাউন্ট মুছে ফেলতে চান?</string>
+    <string name="profile_delete_confirm_msg">এটি আপনার প্রোফাইল ও ফেভারিট স্থায়ীভাবে মুছে ফেলবে। তবে ইতিমধ্যে অনুমোদিত মসজিদ তথ্য জনস্বার্থে থাকবে।</string>
+    <string name="profile_delete_confirm_btn">স্থায়ীভাবে মুছুন</string>
+
+    <!-- Admin Panel -->
+    <string name="admin_title">অ্যাডমিন প্যানেল</string>
+    <string name="admin_tab_dashboard">ড্যাশবোর্ড</string>
+    <string name="admin_tab_pending">পেন্ডিং (%1$d)</string>
+    <string name="admin_tab_reports">রিপোর্ট (%1$d)</string>
+    <string name="admin_tab_users">ইউজার ও মডারেটর</string>
+    <string name="admin_tab_export">মিডিয়া ও ব্যাকআপ</string>
+
+    <string name="admin_review_title">সাবমিশন রিভিউ</string>
+    <string name="admin_duplicate_warning">সতর্কতা: ১৫০ মিটারের মধ্যে সম্ভাব্য ডুপ্লিকেট পাওয়া গেছে!</string>
+    <string name="admin_select_badge">ট্রাস্ট ব্যাজ বাছাই করুন</string>
+    <string name="admin_checklist_title">আকীদা যাচাই চেকলিস্ট (অনুমোদনের জন্য সব নিশ্চিত করুন)</string>
+    <string name="admin_check_ahle_sunnat">আহলে সুন্নাত ওয়াল জামাত আকীদা নিশ্চিত</string>
+    <string name="admin_check_location">লোকেশন ও ঠিকানা সঠিক</string>
+    <string name="admin_check_no_duplicate">ডুপ্লিকেট নয় নিশ্চিত</string>
+    <string name="admin_approve_btn">অনুমোদন ও প্রকাশ করুন</string>
+    <string name="admin_request_revision_btn">সংশোধন চান</string>
+    <string name="admin_reject_btn">বাতিল করুন</string>
+    <string name="admin_reason_hint">কারণ বা নির্দেশনা লিখুন</string>
+    <string name="admin_export_json">সব জেলা প্যাক JSON এক্সপোর্ট</string>
+    <string name="admin_export_csv">মসজিদ তালিকা CSV এক্সপোর্ট</string>
+    <string name="admin_export_done">ব্যাকআপ সফলভাবে সংরক্ষিত হয়েছে।</string>
+    <string name="admin_block_user_uid">ইউজার UID দিয়ে ব্লক/আনব্লক</string>
+    <string name="admin_assign_moderator">জেলা মডারেটর নিয়োগ (সুপার অ্যাডমিন)</string>
+</resources>

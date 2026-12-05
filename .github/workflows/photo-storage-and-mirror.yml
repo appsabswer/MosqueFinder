@@ -1,0 +1,61 @@
+name: Photo Storage Validation & GitLab Auto-Mirror
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  validate-photos:
+    name: Validate WebP Mosque Photos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify photos/*.webp format and size
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          photos_dir = pathlib.Path("photos")
+          if not photos_dir.exists():
+              print("No photos directory yet.")
+              sys.exit(0)
+          errors = []
+          count = 0
+          for p in sorted(photos_dir.glob("*")):
+              if p.name == "README.md" or p.name == ".gitkeep" or p.is_dir():
+                  continue
+              count += 1
+              data = p.read_bytes()
+              if p.suffix.lower() != ".webp":
+                  errors.append(f"{p}: expected .webp extension")
+              if len(data) > 204800:
+                  errors.append(f"{p}: size {len(data)} bytes exceeds 200 KB cap")
+              if len(data) < 12 or data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+                  errors.append(f"{p}: invalid WebP header")
+          print(f"Validated {count} photo(s) under photos/.")
+          if errors:
+              for e in errors:
+                  print("ERROR:", e)
+              sys.exit(1)
+          PY
+
+  mirror-to-gitlab:
+    name: Auto-Mirror Repository & Photos to GitLab
+    needs: validate-photos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Push main branch to GitLab mirror (if configured)
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_MIRROR_TOKEN }}
+          GITLAB_REPO: ${{ secrets.GITLAB_MIRROR_REPO }}
+        run: |
+          if [ -z "$GITLAB_TOKEN" ]; then
+            echo "GITLAB_MIRROR_TOKEN secret is not set; skipping GitLab mirror push cleanly."
+            exit 0
+          fi
+          TARGET_REPO="${GITLAB_REPO:-appsabswer/MosqueFinder}"
+          git push --force "https://oauth2:${GITLAB_TOKEN}@gitlab.com/${TARGET_REPO}.git" HEAD:refs/heads/main

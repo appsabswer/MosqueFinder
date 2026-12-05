@@ -1,0 +1,125 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(uid) { return isSignedIn() && request.auth.uid == uid; }
+    function roleExists() { return isSignedIn() && exists(/databases/$(database)/documents/roles/$(request.auth.uid)); }
+    function roleDoc() { return get(/databases/$(database)/documents/roles/$(request.auth.uid)).data; }
+    function hasSuperAdmin(d) { return 'role' in d && d.role == 'super_admin'; }
+    function hasModDistrict(d, code) {
+      return 'role' in d && d.role == 'district_moderator' && 'assignedDistricts' in d && d.assignedDistricts is list && code in d.assignedDistricts;
+    }
+    function isAdminOrModData(d) { return hasSuperAdmin(d) || ('role' in d && d.role == 'district_moderator'); }
+    function targetIsPrivileged(uid) {
+      return exists(/databases/$(database)/documents/roles/$(uid)) && isAdminOrModData(get(/databases/$(database)/documents/roles/$(uid)).data);
+    }
+    function isSuperAdmin() { return roleExists() && hasSuperAdmin(roleDoc()); }
+    function isDistrictMod(code) { return roleExists() && hasModDistrict(roleDoc(), code); }
+    function isAdminOrMod() { return roleExists() && isAdminOrModData(roleDoc()); }
+    function canModerate(code) { return roleExists() && canModerateData(roleDoc(), code); }
+    function canModerateData(d, code) { return hasSuperAdmin(d) || hasModDistrict(d, code); }
+    function canModerateBoth(newCode) { return roleExists() && canModerateBothData(roleDoc(), newCode); }
+    function canModerateBothData(d, newCode) {
+      return hasSuperAdmin(d) || (hasModDistrict(d, newCode) && (!('districtCode' in resource.data) || hasModDistrict(d, resource.data.districtCode)));
+    }
+    function canModerateExisting() { return roleExists() && canModerateExistingData(roleDoc()); }
+    function canModerateExistingData(d) { return hasSuperAdmin(d) || ('districtCode' in resource.data && hasModDistrict(d, resource.data.districtCode)); }
+    function canManageBlock(uid) { return roleExists() && canManageBlockData(roleDoc(), uid); }
+    function canManageBlockData(d, uid) { return hasSuperAdmin(d) || ('role' in d && d.role == 'district_moderator' && !targetIsPrivileged(uid)); }
+    function userExists() { return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function userDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isUnblockedData(d) { return !('isBlocked' in d && d.isBlocked == true); }
+    function notBlocked() { return !userExists() || isUnblockedData(userDoc()); }
+    function hasStampedTime(d) { return 'lastSubmissionAt' in d && d.lastSubmissionAt == request.time; }
+    function canSubmit() { return userExists() && isUnblockedData(userDoc()) && hasStampedTime(getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data); }
+    function validOfficialsConsent(d) {
+      return !('officials' in d) || !(d.officials is map) || !('committeePhone' in d.officials) || d.officials.committeePhone == '' || ('committeePhoneConsent' in d.officials && d.officials.committeePhoneConsent == true);
+    }
+    function validPhotoUrl(url) {
+      return url is string && url.size() <= 500 && (url == '' || url.matches('^https://.*'));
+    }
+    function validPhotoUrls(d) {
+      return (!('photoUrl' in d) || validPhotoUrl(d.photoUrl)) &&
+        (!('photoMirrorUrl' in d) || validPhotoUrl(d.photoMirrorUrl));
+    }
+
+    match /meta/catalog {
+      allow read: if isSignedIn();
+      allow create, update: if isAdminOrMod();
+      allow delete: if isSuperAdmin();
+    }
+    match /areaPacks/{districtCode} {
+      allow read: if isSignedIn();
+      allow create, update: if canModerate(districtCode) && request.resource.data.payload is bytes && request.resource.data.payload.size() <= 980000;
+      allow delete: if isSuperAdmin();
+    }
+    match /mosques/{mosqueId} {
+      allow read: if isSignedIn();
+      allow create: if 'districtCode' in request.resource.data && canModerate(request.resource.data.districtCode) &&
+        request.resource.data.nameBn is string && request.resource.data.nameBn.size() > 0 &&
+        request.resource.data.approvedBy == request.auth.uid && validOfficialsConsent(request.resource.data) &&
+        validPhotoUrls(request.resource.data);
+      allow update: if 'districtCode' in request.resource.data && canModerateBoth(request.resource.data.districtCode) &&
+        validOfficialsConsent(request.resource.data) && validPhotoUrls(request.resource.data);
+      allow delete: if isSuperAdmin();
+    }
+    match /mosquePhotos/{mosqueId} {
+      allow read: if isSignedIn();
+      allow create: if 'districtCode' in request.resource.data && canModerate(request.resource.data.districtCode) &&
+        request.resource.data.webpBytes is bytes && request.resource.data.webpBytes.size() <= 51200;
+      allow update: if 'districtCode' in request.resource.data && canModerateBoth(request.resource.data.districtCode) &&
+        request.resource.data.webpBytes is bytes && request.resource.data.webpBytes.size() <= 51200;
+      allow delete: if isSuperAdmin();
+    }
+    match /submissions/{submissionId} {
+      allow read: if isSignedIn() && (isSuperAdmin() || resource.data.submittedBy == request.auth.uid || isDistrictMod(resource.data.districtCode));
+      allow create: if isSignedIn() && request.resource.data.submittedBy == request.auth.uid &&
+        request.resource.data.status == 'pending' && request.resource.data.payloadJson is string && request.resource.data.payloadJson.size() <= 32768 && canSubmit();
+      allow update: if isSignedIn() && (
+        (resource.data.status == 'needs_revision' && resource.data.submittedBy == request.auth.uid &&
+          request.resource.data.submittedBy == resource.data.submittedBy && request.resource.data.status == 'pending' &&
+          request.resource.data.payloadJson is string && request.resource.data.payloadJson.size() <= 32768 && canSubmit()) ||
+        (resource.data.status == 'pending' && request.resource.data.status in ['approved', 'needs_revision', 'rejected'] &&
+          request.resource.data.reviewedBy == request.auth.uid &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['submittedBy', 'districtCode', 'payloadJson', 'createdAt']) &&
+          canModerateExisting())
+      );
+      allow delete: if isSuperAdmin();
+    }
+    match /submissionPhotos/{submissionId} {
+      allow read: if isSignedIn() && (isSuperAdmin() || resource.data.submittedBy == request.auth.uid || isDistrictMod(resource.data.districtCode));
+      allow create: if isSignedIn() && request.resource.data.submittedBy == request.auth.uid && request.resource.data.webpBytes is bytes && request.resource.data.webpBytes.size() <= 51200;
+      allow update: if isSignedIn() && resource.data.submittedBy == request.auth.uid && request.resource.data.submittedBy == resource.data.submittedBy &&
+        request.resource.data.webpBytes is bytes && request.resource.data.webpBytes.size() <= 51200;
+      allow delete: if isSignedIn() && (isSuperAdmin() || resource.data.submittedBy == request.auth.uid || isDistrictMod(resource.data.districtCode));
+    }
+    match /reports/{reportId} {
+      allow read: if isAdminOrMod();
+      allow create: if isSignedIn() && request.resource.data.reportedBy == request.auth.uid && request.resource.data.status == 'open' && notBlocked();
+      allow update: if canModerateExisting();
+      allow delete: if isSuperAdmin();
+    }
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdminOrMod();
+      allow create: if isOwner(uid) && request.resource.data.isBlocked == false;
+      allow update: if (
+        isOwner(uid) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isBlocked']) &&
+        (!('favoriteIds' in request.resource.data) || (request.resource.data.favoriteIds is list && request.resource.data.favoriteIds.size() <= 200)) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastSubmissionAt']) ||
+          ((!('isBlocked' in resource.data) || resource.data.isBlocked == false) &&
+            request.resource.data.lastSubmissionAt == request.time &&
+            (!('lastSubmissionAt' in resource.data) || resource.data.lastSubmissionAt == null ||
+              (resource.data.lastSubmissionAt is timestamp && request.time > resource.data.lastSubmissionAt + duration.value(2, 'm')))))
+      ) || (canManageBlock(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isBlocked', 'updatedAt']));
+      allow delete: if isOwner(uid);
+    }
+    match /roles/{uid} {
+      allow read: if isOwner(uid) || isSuperAdmin();
+      allow write: if isSuperAdmin();
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
