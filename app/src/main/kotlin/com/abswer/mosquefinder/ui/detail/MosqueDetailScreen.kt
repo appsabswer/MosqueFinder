@@ -118,6 +118,7 @@ fun MosqueDetailScreen(
   val canDirectEdit by viewModel.canDirectEdit.collectAsStateWithLifecycle()
   var activeChip by remember { mutableStateOf<AnimatedStatusChipData?>(null) }
   var showReportDialog by remember { mutableStateOf(false) }
+  var showFullscreenPhoto by remember { mutableStateOf(false) }
 
   val favScale by animateFloatAsState(
     targetValue = if (isFavorite) motion.activeTabScale else 1f,
@@ -212,6 +213,26 @@ fun MosqueDetailScreen(
                 .padding(dimens.screenPadding),
             verticalArrangement = Arrangement.spacedBy(dimens.sectionSpacing),
           ) {
+            if (detail.hasPhoto) {
+              MosqueDetailTopPhotoShowcase(
+                mosqueName = detail.nameBn,
+                hasPhotoUrl = detail.photoUrl.isNotBlank(),
+                photoBitmap = uiState.photoBitmap,
+                isPhotoLoading = uiState.isPhotoLoading,
+                photoLoadedAttempted = uiState.photoLoadedAttempted,
+                onRetryOrLoad = viewModel::loadPhotoOnDemand,
+                onOpenFullscreen = { showFullscreenPhoto = true },
+              )
+            }
+            if (showFullscreenPhoto) {
+              uiState.photoBitmap?.let { bmp ->
+                MosquePhotoLightboxDialog(
+                  mosqueName = detail.nameBn,
+                  photoBitmap = bmp,
+                  onDismiss = { showFullscreenPhoto = false },
+                )
+              }
+            }
             Box(
               modifier =
                 Modifier
@@ -437,73 +458,6 @@ fun MosqueDetailScreen(
                 }
                 if (j.tarawihType.isNotBlank()) {
                   InfoRow(stringResource(R.string.prayer_tarawih), j.tarawihType)
-                }
-              }
-            }
-
-            SectionCard(title = stringResource(R.string.detail_photo_section)) {
-              if (!detail.hasPhoto) {
-                Text(
-                  text = stringResource(R.string.detail_no_photo),
-                  style = MaterialTheme.typography.bodyMedium,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-              } else {
-                AnimatedContent(targetState = uiState.photoBitmap, label = "photo_load") { bmp ->
-                  if (bmp != null) {
-                    Image(
-                      bitmap = bmp,
-                      contentDescription = detail.nameBn,
-                      contentScale = ContentScale.Crop,
-                      modifier =
-                        Modifier
-                          .fillMaxWidth()
-                          .height(dimens.photoHeroHeight)
-                          .clip(shapes.button),
-                    )
-                  } else if (uiState.isPhotoLoading) {
-                    Row(
-                      verticalAlignment = Alignment.CenterVertically,
-                      horizontalArrangement = Arrangement.spacedBy(dimens.spaceMd),
-                    ) {
-                      CircularProgressIndicator(
-                        modifier = Modifier.size(dimens.iconSm),
-                        strokeWidth = dimens.stroke,
-                      )
-                      Text(
-                        text =
-                          if (detail.photoUrl.isNotBlank()) "ছবি GitHub থেকে লোড হচ্ছে…"
-                          else stringResource(R.string.loading_text),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      )
-                    }
-                  } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(dimens.spaceSm)) {
-                      Text(
-                        text =
-                          when {
-                            uiState.photoLoadedAttempted -> "ছবিটি লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"
-                            detail.photoUrl.isNotBlank() -> "মসজিদের ছবি দেখতে নিচের বাটনে ট্যাপ করুন।"
-                            else -> stringResource(R.string.detail_photo_quota_hint)
-                          },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      )
-                      OutlinedButton(
-                        onClick = viewModel::loadPhotoOnDemand,
-                        enabled = !uiState.isPhotoLoading,
-                        shape = shapes.buttonCompact,
-                      ) {
-                        Icon(Icons.Default.PhotoLibrary, contentDescription = null)
-                        Spacer(modifier = Modifier.width(dimens.spaceMd))
-                        Text(
-                          if (uiState.photoLoadedAttempted) stringResource(R.string.btn_retry)
-                          else stringResource(R.string.btn_view_photo),
-                        )
-                      }
-                    }
-                  }
                 }
               }
             }
