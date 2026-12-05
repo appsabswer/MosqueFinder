@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
@@ -7,6 +9,14 @@ plugins {
   alias(libs.plugins.google.services)
   alias(libs.plugins.firebase.crashlytics)
 }
+
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties =
+  Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+      keystorePropertiesFile.inputStream().use { load(it) }
+    }
+  }
 
 android {
   namespace = "com.abswer.mosquefinder"
@@ -21,8 +31,23 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
+  signingConfigs {
+    create("release") {
+      val storePath = keystoreProperties.getProperty("storeFile")?.trim().orEmpty()
+      if (storePath.isNotEmpty()) {
+        storeFile = rootProject.file(storePath)
+        storePassword = keystoreProperties.getProperty("storePassword")?.trim()
+        keyAlias = keystoreProperties.getProperty("keyAlias")?.trim()
+        keyPassword = keystoreProperties.getProperty("keyPassword")?.trim()
+      }
+    }
+  }
+
   buildTypes {
     release {
+      if (!keystoreProperties.getProperty("storeFile").isNullOrBlank()) {
+        signingConfig = signingConfigs.getByName("release")
+      }
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

@@ -19,6 +19,7 @@ local.properties
 .cxx
 *.jks
 *.keystore
+keystore.properties
 *serviceAccount*.json
 *adminsdk*.json
 .env
