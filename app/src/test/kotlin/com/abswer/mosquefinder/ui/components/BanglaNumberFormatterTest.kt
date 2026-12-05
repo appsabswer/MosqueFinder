@@ -10,4 +10,12 @@ class BanglaNumberFormatterTest {
     assertEquals("১২৩৪৫৬৭৮৯০", BanglaNumberFormatter.toBangla("1234567890"))
     assertEquals("৪৫টি", BanglaNumberFormatter.toBangla(45) + "টি")
   }
+
+  @Test
+  fun toEnglishDigits_normalizesBanglaNumericInput() {
+    assertEquals("1985", BanglaNumberFormatter.toEnglishDigits("১৯৮৫"))
+    assertEquals("10", BanglaNumberFormatter.toEnglishDigits("১০"))
+    assertEquals("5000 জন", BanglaNumberFormatter.toEnglishDigits("৫০০০ জন"))
+    assertEquals("", BanglaNumberFormatter.toEnglishDigits(""))
+  }
 }

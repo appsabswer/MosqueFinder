@@ -12,6 +12,7 @@ import com.abswer.mosquefinder.domain.model.MosqueSummary
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -55,6 +56,7 @@ class NearbyViewModel @Inject constructor(
 
   private val _uiState = MutableStateFlow(NearbyUiState())
   val uiState: StateFlow<NearbyUiState> = _uiState.asStateFlow()
+  private var syncJob: Job? = null
 
   val mosques: StateFlow<List<MosqueSummary>> =
     _uiState
@@ -112,52 +114,53 @@ class NearbyViewModel @Inject constructor(
   }
 
   fun refreshLocationAndSync(forceCatalogCheck: Boolean, clearCustomAnchor: Boolean = false) {
-    viewModelScope.launch {
-      if (clearCustomAnchor) {
-        locationRepository.clearCustomAnchor()
-      }
-      val activeAnchor = locationRepository.customAnchor.value
-      val pref = prefs.current()
-      val hasPerm = locationRepository.hasForegroundLocationPermission()
-      val loc =
-        activeAnchor ?: if (hasPerm) locationRepository.getCurrentLocation(highAccuracy = true) else null
-      val targetDistrictCode =
-        if (loc != null) {
-          bdLocationProvider.nearestDistrict(loc.lat, loc.lng)?.code ?: pref.selectedDistrictCode
-        } else {
-          pref.selectedDistrictCode
+    syncJob?.cancel()
+    syncJob =
+      viewModelScope.launch {
+        _uiState.value = _uiState.value.copy(isSyncing = true, syncError = null)
+        if (clearCustomAnchor) {
+          locationRepository.clearCustomAnchor()
+        }
+        val activeAnchor = locationRepository.customAnchor.value
+        val pref = prefs.current()
+        val hasPerm = locationRepository.hasForegroundLocationPermission()
+        val loc =
+          activeAnchor ?: if (hasPerm) locationRepository.getCurrentLocation(highAccuracy = true) else null
+        val targetDistrictCode =
+          if (loc != null) {
+            bdLocationProvider.nearestDistrict(loc.lat, loc.lng)?.code ?: pref.selectedDistrictCode
+          } else {
+            pref.selectedDistrictCode
+          }
+
+        if (targetDistrictCode != pref.selectedDistrictCode) {
+          prefs.setSelectedDistrict(targetDistrictCode)
         }
 
-      if (targetDistrictCode != pref.selectedDistrictCode) {
-        prefs.setSelectedDistrict(targetDistrictCode)
+        _uiState.value =
+          _uiState.value.copy(
+            hasLocationPermission = hasPerm,
+            userLat = loc?.lat,
+            userLng = loc?.lng,
+            userAccuracyMeters = loc?.accuracyMeters,
+            userLocalityHint = loc?.localityHint.orEmpty(),
+            isCustomAnchor = activeAnchor != null,
+            selectedDistrictCode = targetDistrictCode,
+          )
+
+        val syncRes = mosqueRepository.syncDistrictIfNeeded(targetDistrictCode, force = forceCatalogCheck)
+        _uiState.value =
+          _uiState.value.copy(
+            isSyncing = false,
+            syncError = syncRes.exceptionOrNull()?.toBanglaMessage("তথ্য সিঙ্ক করা যায়নি।"),
+            statusMessage =
+              if (forceCatalogCheck && syncRes.isSuccess) {
+                "সিঙ্ক সম্পন্ন (${syncRes.getOrDefault(0)}টি মসজিদ)"
+              } else {
+                null
+              },
+          )
       }
-
-      _uiState.value =
-        _uiState.value.copy(
-          hasLocationPermission = hasPerm,
-          userLat = loc?.lat,
-          userLng = loc?.lng,
-          userAccuracyMeters = loc?.accuracyMeters,
-          userLocalityHint = loc?.localityHint.orEmpty(),
-          isCustomAnchor = activeAnchor != null,
-          selectedDistrictCode = targetDistrictCode,
-          isSyncing = true,
-          syncError = null,
-        )
-
-      val syncRes = mosqueRepository.syncDistrictIfNeeded(targetDistrictCode, force = forceCatalogCheck)
-      _uiState.value =
-        _uiState.value.copy(
-          isSyncing = false,
-          syncError = syncRes.exceptionOrNull()?.toBanglaMessage("তথ্য সিঙ্ক করা যায়নি।"),
-          statusMessage =
-            if (forceCatalogCheck && syncRes.isSuccess) {
-              "সিঙ্ক সম্পন্ন (${syncRes.getOrDefault(0)}টি মসজিদ)"
-            } else {
-              null
-            },
-        )
-    }
   }
 
   fun clearStatusMessages() {
@@ -169,20 +172,22 @@ class NearbyViewModel @Inject constructor(
   }
 
   fun selectDistrict(districtCode: String) {
-    viewModelScope.launch {
-      prefs.setSelectedDistrict(districtCode)
-      _uiState.value =
-        _uiState.value.copy(
-          selectedDistrictCode = districtCode,
-          isSyncing = true,
-          syncError = null,
-        )
-      val res = mosqueRepository.syncDistrictIfNeeded(districtCode, force = false)
-      _uiState.value =
-        _uiState.value.copy(
-          isSyncing = false,
-          syncError = res.exceptionOrNull()?.toBanglaMessage("তথ্য সিঙ্ক করা যায়নি।"),
-        )
-    }
+    syncJob?.cancel()
+    syncJob =
+      viewModelScope.launch {
+        prefs.setSelectedDistrict(districtCode)
+        _uiState.value =
+          _uiState.value.copy(
+            selectedDistrictCode = districtCode,
+            isSyncing = true,
+            syncError = null,
+          )
+        val res = mosqueRepository.syncDistrictIfNeeded(districtCode, force = false)
+        _uiState.value =
+          _uiState.value.copy(
+            isSyncing = false,
+            syncError = res.exceptionOrNull()?.toBanglaMessage("তথ্য সিঙ্ক করা যায়নি।"),
+          )
+      }
   }
 }

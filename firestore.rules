@@ -43,6 +43,18 @@ service cloud.firestore {
       return (!('photoUrl' in d) || validPhotoUrl(d.photoUrl)) &&
         (!('photoMirrorUrl' in d) || validPhotoUrl(d.photoMirrorUrl));
     }
+    function validMosqueFields(d) {
+      return 'nameBn' in d && d.nameBn is string && d.nameBn.size() > 0 &&
+        'lat' in d && d.lat is number && d.lat >= -90 && d.lat <= 90 &&
+        'lng' in d && d.lng is number && d.lng >= -180 && d.lng <= 180;
+    }
+    function validReportCreate(d) {
+      return 'mosqueId' in d && d.mosqueId is string && d.mosqueId.size() > 0 &&
+        'districtCode' in d && d.districtCode is string && d.districtCode.size() > 0 &&
+        'mosqueNameBn' in d && d.mosqueNameBn is string && d.mosqueNameBn.size() <= 120 &&
+        'details' in d && d.details is string && d.details.size() <= 300 &&
+        'reason' in d && d.reason in ['wrong_location', 'wrong_jamat', 'akida_mismatch', 'duplicate', 'offensive'];
+    }
 
     match /meta/catalog {
       allow read: if isSignedIn();
@@ -57,10 +69,11 @@ service cloud.firestore {
     match /mosques/{mosqueId} {
       allow read: if isSignedIn();
       allow create: if 'districtCode' in request.resource.data && canModerate(request.resource.data.districtCode) &&
-        request.resource.data.nameBn is string && request.resource.data.nameBn.size() > 0 &&
+        validMosqueFields(request.resource.data) &&
         request.resource.data.approvedBy == request.auth.uid && validOfficialsConsent(request.resource.data) &&
         validPhotoUrls(request.resource.data);
       allow update: if 'districtCode' in request.resource.data && canModerateBoth(request.resource.data.districtCode) &&
+        validMosqueFields(request.resource.data) &&
         validOfficialsConsent(request.resource.data) && validPhotoUrls(request.resource.data);
       allow delete: if isSuperAdmin();
     }
@@ -96,8 +109,14 @@ service cloud.firestore {
     }
     match /reports/{reportId} {
       allow read: if isAdminOrMod();
-      allow create: if isSignedIn() && request.resource.data.reportedBy == request.auth.uid && request.resource.data.status == 'open' && notBlocked();
-      allow update: if canModerateExisting();
+      allow create: if isSignedIn() &&
+        'reportedBy' in request.resource.data && request.resource.data.reportedBy == request.auth.uid &&
+        'status' in request.resource.data && request.resource.data.status == 'open' &&
+        validReportCreate(request.resource.data) && notBlocked();
+      allow update: if canModerateExisting() &&
+        'status' in request.resource.data && request.resource.data.status in ['resolved', 'dismissed'] &&
+        'resolvedBy' in request.resource.data && request.resource.data.resolvedBy == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolvedBy', 'resolvedAt']);
       allow delete: if isSuperAdmin();
     }
     match /users/{uid} {

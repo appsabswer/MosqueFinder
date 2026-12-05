@@ -50,17 +50,19 @@ class AdminRepository @Inject constructor(
       if (!roleInfo.role.canModerate) error("অ্যাডমিন বা মডারেটর অনুমতি নেই।")
       val list =
         if (roleInfo.role == UserRole.DISTRICT_MODERATOR) {
-          val districts = roleInfo.assignedDistricts.take(10)
+          val districts = roleInfo.assignedDistricts.distinct()
           if (districts.isEmpty()) return@runCatching emptyList()
-          firestore
-            .collection("submissions")
-            .whereIn("districtCode", districts)
-            .limit(100)
-            .get()
-            .await()
-            .documents
-            .mapNotNull { FirestoreMapper.submissionFromDoc(it, json) }
-            .filter { it.status == SubmissionStatus.PENDING }
+          districts.chunked(10).flatMap { chunk ->
+            firestore
+              .collection("submissions")
+              .whereIn("districtCode", chunk)
+              .limit(100)
+              .get()
+              .await()
+              .documents
+              .mapNotNull { FirestoreMapper.submissionFromDoc(it, json) }
+              .filter { it.status == SubmissionStatus.PENDING }
+          }
         } else {
           firestore
             .collection("submissions")
@@ -528,6 +530,8 @@ class AdminRepository @Inject constructor(
   }
 
   suspend fun requestRevision(submissionId: String, reason: String): Result<Unit> = runCatching {
+    val cleanReason = reason.trim().take(300)
+    require(cleanReason.isNotEmpty()) { "অনুগ্রহ করে সংশোধনের কারণ লিখুন।" }
     val adminUid = firebaseAuth.currentUser?.uid ?: error("সাইন-ইন প্রয়োজন।")
     firestore
       .collection("submissions")
@@ -535,7 +539,7 @@ class AdminRepository @Inject constructor(
       .update(
         mapOf(
           "status" to SubmissionStatus.NEEDS_REVISION.wireValue,
-          "reviewNote" to reason.trim().take(300),
+          "reviewNote" to cleanReason,
           "reviewedBy" to adminUid,
           "updatedAt" to FieldValue.serverTimestamp(),
         ),
@@ -548,6 +552,8 @@ class AdminRepository @Inject constructor(
     reason: String,
     hasPhoto: Boolean,
   ): Result<Unit> = runCatching {
+    val cleanReason = reason.trim().take(300)
+    require(cleanReason.isNotEmpty()) { "অনুগ্রহ করে বাতিলের কারণ লিখুন।" }
     val adminUid = firebaseAuth.currentUser?.uid ?: error("সাইন-ইন প্রয়োজন।")
     firestore
       .collection("submissions")
@@ -555,7 +561,7 @@ class AdminRepository @Inject constructor(
       .update(
         mapOf(
           "status" to SubmissionStatus.REJECTED.wireValue,
-          "reviewNote" to reason.trim().take(300),
+          "reviewNote" to cleanReason,
           "reviewedBy" to adminUid,
           "updatedAt" to FieldValue.serverTimestamp(),
         ),

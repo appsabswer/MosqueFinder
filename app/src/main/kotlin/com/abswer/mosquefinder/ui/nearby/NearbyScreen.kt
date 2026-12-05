@@ -59,6 +59,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,7 +72,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abswer.mosquefinder.R
-import com.abswer.mosquefinder.ui.components.AnimatedBrandAuroraBrush
 import com.abswer.mosquefinder.ui.components.AnimatedEmptyStateView
 import com.abswer.mosquefinder.ui.components.AnimatedNumericText
 import com.abswer.mosquefinder.ui.components.AnimatedStatusChipData
@@ -98,6 +98,7 @@ import com.abswer.mosquefinder.ui.components.VisualPrimaryActionButton
 import com.abswer.mosquefinder.ui.components.VisualQuickTile
 import com.abswer.mosquefinder.ui.components.VisualTonalActionButton
 import com.abswer.mosquefinder.ui.components.VisualTonalTone
+import com.abswer.mosquefinder.ui.components.animatedAuroraBackground
 import com.abswer.mosquefinder.ui.components.localTimeGreetingBn
 import com.abswer.mosquefinder.ui.components.openGoogleMapsDirections
 import com.abswer.mosquefinder.ui.theme.MasjidTheme
@@ -124,7 +125,7 @@ fun NearbyScreen(
   val mosques by viewModel.mosques.collectAsStateWithLifecycle()
   val syncedCount by viewModel.syncedCountForDistrict.collectAsStateWithLifecycle()
   val explorerStats by viewModel.explorerStats.collectAsStateWithLifecycle()
-  var showDistrictSheet by remember { mutableStateOf(false) }
+  var showDistrictSheet by rememberSaveable { mutableStateOf(false) }
 
   val listState = rememberLazyListState()
   val gpsLauncher =
@@ -197,7 +198,7 @@ fun NearbyScreen(
                 .matchParentSize()
                 .padding(bottom = if (isHeaderCollapsed) dimens.none else dimens.searchStraddleHalf)
                 .clip(heroShape)
-                .background(AnimatedBrandAuroraBrush()),
+                .animatedAuroraBackground(),
           ) {
             IslamicGeometricOverlay(modifier = Modifier.matchParentSize())
             if (!isHeaderCollapsed) {
@@ -252,12 +253,13 @@ fun NearbyScreen(
                   enter = fadeIn(motion.tweenFast()) + expandVertically(),
                   exit = fadeOut(motion.tweenFast()) + shrinkVertically(),
                 ) {
+                  val accMeters = uiState.userAccuracyMeters
                   val locText =
                     when {
                       uiState.isCustomAnchor ->
                         "পিক করা ম্যাপ পয়েন্ট সক্রিয় • GPS-এ ফিরতে ট্যাপ"
-                      uiState.userLat != null && (uiState.userAccuracyMeters ?: 0f) > 0f ->
-                        "${stringResource(R.string.nearby_synced_count, syncedCount)} • GPS ±${uiState.userAccuracyMeters!!.roundToInt()} মি."
+                      uiState.userLat != null && accMeters != null && accMeters > 0f ->
+                        "${stringResource(R.string.nearby_synced_count, syncedCount)} • GPS ±${accMeters.roundToInt()} মি."
                       uiState.hasLocationPermission ->
                         stringResource(R.string.nearby_synced_count, syncedCount)
                       else ->
@@ -270,21 +272,23 @@ fun NearbyScreen(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier =
-                      Modifier.clickable {
-                        if (uiState.hasLocationPermission) {
-                          viewModel.refreshLocationAndSync(
-                            forceCatalogCheck = true,
-                            clearCustomAnchor = uiState.isCustomAnchor,
-                          )
-                        } else {
-                          gpsLauncher.launch(
-                            arrayOf(
-                              Manifest.permission.ACCESS_FINE_LOCATION,
-                              Manifest.permission.ACCESS_COARSE_LOCATION,
-                            ),
-                          )
+                      Modifier
+                        .clickable {
+                          if (uiState.hasLocationPermission) {
+                            viewModel.refreshLocationAndSync(
+                              forceCatalogCheck = true,
+                              clearCustomAnchor = uiState.isCustomAnchor,
+                            )
+                          } else {
+                            gpsLauncher.launch(
+                              arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION,
+                              ),
+                            )
+                          }
                         }
-                      },
+                        .padding(vertical = dimens.spaceXs),
                   )
                 }
               }
@@ -330,18 +334,23 @@ fun NearbyScreen(
 
                 IconButton(
                   onClick = { viewModel.refreshLocationAndSync(forceCatalogCheck = true) },
-                  modifier =
-                    Modifier
-                      .size(dimens.buttonHeightSmall)
-                      .clip(shapes.circle)
-                      .background(colors.onHeroSurface),
+                  modifier = Modifier.size(dimens.minTouchTarget),
                 ) {
-                  Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = stringResource(R.string.btn_refresh),
-                    tint = colors.onHero,
-                    modifier = Modifier.size(dimens.iconMd),
-                  )
+                  Box(
+                    modifier =
+                      Modifier
+                        .size(dimens.buttonHeightSmall)
+                        .clip(shapes.circle)
+                        .background(colors.onHeroSurface),
+                    contentAlignment = Alignment.Center,
+                  ) {
+                    Icon(
+                      imageVector = Icons.Default.Refresh,
+                      contentDescription = stringResource(R.string.btn_refresh),
+                      tint = colors.onHero,
+                      modifier = Modifier.size(dimens.iconMd),
+                    )
+                  }
                 }
               }
             }
@@ -365,7 +374,7 @@ fun NearbyScreen(
             PaddingValues(horizontal = dimens.screenPadding, vertical = dimens.spaceMd),
           horizontalArrangement = Arrangement.spacedBy(dimens.spaceMd),
         ) {
-          items(viewModel.radiusOptionsKm) { km ->
+          items(viewModel.radiusOptionsKm, key = { it }) { km ->
             val selected = uiState.selectedRadiusKm == km
             val chipShape = shapes.pill
             val chipModifier =

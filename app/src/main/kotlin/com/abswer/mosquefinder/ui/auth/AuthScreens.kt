@@ -59,6 +59,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,7 +72,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abswer.mosquefinder.R
-import com.abswer.mosquefinder.ui.components.AnimatedBrandAuroraBrush
 import com.abswer.mosquefinder.ui.components.GoldOrnamentDivider
 import com.abswer.mosquefinder.ui.components.HeroAmbientGlowOverlay
 import com.abswer.mosquefinder.ui.components.IslamicGeometricOverlay
@@ -80,6 +80,7 @@ import com.abswer.mosquefinder.ui.components.PillSelectorField
 import com.abswer.mosquefinder.ui.components.VisualButtonTone
 import com.abswer.mosquefinder.ui.components.VisualPrimaryActionButton
 import com.abswer.mosquefinder.ui.components.VisualTonalActionButton
+import com.abswer.mosquefinder.ui.components.animatedAuroraBackground
 import com.abswer.mosquefinder.ui.components.cardBorderStroke
 import com.abswer.mosquefinder.ui.components.openExternalUrl
 import com.abswer.mosquefinder.ui.theme.MasjidTheme
@@ -149,7 +150,7 @@ fun SignInScreen(
           Modifier
             .fillMaxWidth()
             .clip(shapes.heroBottom)
-            .background(AnimatedBrandAuroraBrush()),
+            .animatedAuroraBackground(),
       ) {
         IslamicGeometricOverlay(modifier = Modifier.matchParentSize())
         HeroAmbientGlowOverlay(modifier = Modifier.matchParentSize())
@@ -431,9 +432,12 @@ fun LocationPermissionScreen(
   val shapes = MasjidTheme.shapes
 
   val districts = remember { viewModel.allDistricts() }
-  var selectedDistrict by remember { mutableStateOf(districts.firstOrNull { it.code == "BD-13" } ?: districts.first()) }
-  var showDistrictSheet by remember { mutableStateOf(false) }
-  var permissionDenied by remember { mutableStateOf(false) }
+  var selectedDistrictCode by rememberSaveable { mutableStateOf("BD-13") }
+  val selectedDistrict = remember(selectedDistrictCode) {
+    districts.firstOrNull { it.code == selectedDistrictCode } ?: districts.first()
+  }
+  var showDistrictSheet by rememberSaveable { mutableStateOf(false) }
+  var permissionDenied by rememberSaveable { mutableStateOf(false) }
 
   val launcher =
     rememberLauncherForActivityResult(
@@ -464,7 +468,7 @@ fun LocationPermissionScreen(
           Modifier
             .fillMaxWidth()
             .clip(shapes.heroBottom)
-            .background(AnimatedBrandAuroraBrush()),
+            .animatedAuroraBackground(),
       ) {
         IslamicGeometricOverlay(modifier = Modifier.matchParentSize())
         HeroAmbientGlowOverlay(modifier = Modifier.matchParentSize())
@@ -586,7 +590,7 @@ fun LocationPermissionScreen(
                 Modifier
                   .fillMaxWidth()
                   .clickable {
-                    selectedDistrict = d
+                    selectedDistrictCode = d.code
                     showDistrictSheet = false
                   }
                   .padding(horizontal = dimens.space2xl, vertical = dimens.cardPaddingCompact),

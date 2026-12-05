@@ -27,6 +27,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -47,6 +48,8 @@ class MosqueRepository @Inject constructor(
 ) {
   companion object {
     private const val CATALOG_TTL_MS = 6L * 60L * 60L * 1000L // 6 hours
+    private const val MAX_PHOTO_CACHE_BYTES = 25L * 1024L * 1024L // 25 MB LRU cap
+    private const val MAX_FAVORITE_IDS = 200
   }
 
   private val dao = database.mosqueDao()
@@ -174,7 +177,14 @@ class MosqueRepository @Inject constructor(
       if (!forceRefresh) {
         val cached = dao.getCachedDetail(mosqueId)
         if (cached != null) {
-          return@runCatching json.decodeFromString<MosqueDetail>(cached.jsonPayload)
+          val parsed = json.decodeFromString<MosqueDetail>(cached.jsonPayload)
+          val summary = dao.getSummaryById(mosqueId)
+          val isStale =
+            summary != null &&
+              (summary.updatedAtEpochMs > parsed.updatedAtEpochMs || (summary.hasPhoto && !parsed.hasPhoto))
+          if (!isStale) {
+            return@runCatching parsed
+          }
         }
       }
 
@@ -292,7 +302,12 @@ class MosqueRepository @Inject constructor(
   ): File {
     val dir = File(context.cacheDir, "mosque_photos").apply { mkdirs() }
     val file = File(dir, "$mosqueId.webp")
-    file.writeBytes(bytes)
+    val tmpFile = File(dir, "$mosqueId.webp.tmp")
+    tmpFile.writeBytes(bytes)
+    if (!tmpFile.renameTo(file)) {
+      file.writeBytes(bytes)
+      tmpFile.delete()
+    }
     val urlMarkerFile = File(dir, "$mosqueId.url")
     if (sourceUrl.isNotBlank()) {
       urlMarkerFile.writeText(sourceUrl)
@@ -307,13 +322,38 @@ class MosqueRepository @Inject constructor(
         fetchedAtEpochMs = System.currentTimeMillis(),
       ),
     )
+    trimPhotoCacheIfNeeded(dir, keepMosqueId = mosqueId)
     return file
+  }
+
+  private fun trimPhotoCacheIfNeeded(dir: File, keepMosqueId: String) {
+    runCatching {
+      val webpFiles = dir.listFiles { f -> f.isFile && f.name.endsWith(".webp") } ?: return
+      var totalSize = webpFiles.sumOf { it.length() }
+      if (totalSize <= MAX_PHOTO_CACHE_BYTES) return
+      val sortedOldest =
+        webpFiles
+          .filter { it.nameWithoutExtension != keepMosqueId }
+          .sortedBy { it.lastModified() }
+      for (old in sortedOldest) {
+        if (totalSize <= MAX_PHOTO_CACHE_BYTES) break
+        val len = old.length()
+        if (old.delete()) {
+          totalSize -= len
+          File(dir, "${old.nameWithoutExtension}.url").delete()
+        }
+      }
+    }
   }
 
   suspend fun toggleFavorite(mosqueId: String, currentlyFavorite: Boolean): Result<Boolean> =
     runCatching {
       val newState = !currentlyFavorite
       if (newState) {
+        val currentCount = dao.observeFavoriteIds().first().size
+        if (currentCount >= MAX_FAVORITE_IDS) {
+          error("সর্বোচ্চ ২০০টি মসজিদ ফেভারিটে রাখা যাবে।")
+        }
         dao.addFavorite(FavoriteEntity(mosqueId = mosqueId, addedAtEpochMs = System.currentTimeMillis()))
       } else {
         dao.removeFavorite(mosqueId)

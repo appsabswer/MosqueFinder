@@ -22,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -88,7 +89,7 @@ private fun VisualActionPillBase(
         .border(dimens.hairline, borderColor, shape)
         .clickable(
           interactionSource = interactionSource,
-          indication = null,
+          indication = ripple(),
           enabled = enabled,
           onClick = onClick,
         )
@@ -299,7 +300,7 @@ fun VisualQuickTile(
         .border(dimens.hairline, borderColor ?: colors.ctaSurfaceRim, shapes.actionTile)
         .clickable(
           interactionSource = interactionSource,
-          indication = null,
+          indication = ripple(),
           onClick = onClick,
         )
         .padding(horizontal = dimens.spaceXs, vertical = dimens.spaceMd),

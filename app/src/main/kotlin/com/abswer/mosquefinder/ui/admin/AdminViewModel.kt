@@ -115,7 +115,7 @@ class AdminViewModel @Inject constructor(
           sub.hasPhoto -> {
             val bytes = submissionRepository.loadSubmissionPhoto(sub.id).getOrNull()
             withContext(Dispatchers.IO) {
-              bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
+              bytes?.let { decodeSampledBytes(it, maxDim = 1280) }
             }
           }
           sub.detail.hasPhoto && !sub.targetMosqueId.isNullOrBlank() -> {
@@ -128,7 +128,7 @@ class AdminViewModel @Inject constructor(
                 )
                 .getOrNull()
             withContext(Dispatchers.IO) {
-              file?.let { BitmapFactory.decodeFile(it.absolutePath)?.asImageBitmap() }
+              file?.let { decodeSampledFile(it.absolutePath, maxDim = 1280) }
             }
           }
           else -> null
@@ -225,30 +225,64 @@ class AdminViewModel @Inject constructor(
   }
 
   fun setUserBlocked(uid: String, blocked: Boolean) {
+    val cleanUid = uid.trim()
+    if (cleanUid.isEmpty()) {
+      _uiState.value = _uiState.value.copy(message = "অনুগ্রহ করে সঠিক User UID লিখুন।")
+      return
+    }
     viewModelScope.launch {
-      val res = adminRepository.setUserBlocked(uid, blocked)
+      val res = adminRepository.setUserBlocked(cleanUid, blocked)
       _uiState.value =
         _uiState.value.copy(
           message = res.fold(
             onSuccess = { if (blocked) "ইউজার ব্লক করা হয়েছে।" else "ইউজার আনব্লক করা হয়েছে।" },
-            onFailure = { it.localizedMessage ?: "ইউজার আপডেট ব্যর্থ।" },
+            onFailure = { err -> err.toBanglaMessage("ইউজার আপডেট ব্যর্থ।") },
           ),
         )
     }
   }
 
   fun assignDistrictModerator(uid: String, role: UserRole, districtCodes: List<String>) {
+    val cleanUid = uid.trim()
+    if (cleanUid.isEmpty()) {
+      _uiState.value = _uiState.value.copy(message = "অনুগ্রহ করে সঠিক Target User UID লিখুন।")
+      return
+    }
     viewModelScope.launch {
-      val res = adminRepository.assignRole(uid, role, districtCodes)
+      val res = adminRepository.assignRole(cleanUid, role, districtCodes)
       _uiState.value =
         _uiState.value.copy(
           message = res.fold(
             onSuccess = { "রোল আপডেট সম্পন্ন হয়েছে।" },
-            onFailure = { it.localizedMessage ?: "রোল আপডেট ব্যর্থ।" },
+            onFailure = { err -> err.toBanglaMessage("রোল আপডেট ব্যর্থ।") },
           ),
         )
     }
   }
+
+  private fun decodeSampledBytes(bytes: ByteArray, maxDim: Int): ImageBitmap? =
+    runCatching {
+      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+      var sample = 1
+      while (bounds.outWidth / sample > maxDim || bounds.outHeight / sample > maxDim) {
+        sample *= 2
+      }
+      val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+      BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()
+    }.getOrNull()
+
+  private fun decodeSampledFile(path: String, maxDim: Int): ImageBitmap? =
+    runCatching {
+      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      BitmapFactory.decodeFile(path, bounds)
+      var sample = 1
+      while (bounds.outWidth / sample > maxDim || bounds.outHeight / sample > maxDim) {
+        sample *= 2
+      }
+      val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+      BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
+    }.getOrNull()
 
   fun exportJsonToUri(context: Context, uri: Uri) {
     viewModelScope.launch {

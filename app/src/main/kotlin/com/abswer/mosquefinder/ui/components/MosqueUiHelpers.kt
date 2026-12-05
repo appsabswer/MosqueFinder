@@ -62,6 +62,10 @@ import com.abswer.mosquefinder.ui.theme.MasjidTheme
 import java.util.Locale
 import kotlin.math.roundToInt
 
+internal const val MAP_LIBRE_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
+internal const val DEFAULT_DHAKA_LAT = 23.8103
+internal const val DEFAULT_DHAKA_LNG = 90.4125
+
 fun openGoogleMapsDirections(context: Context, lat: Double, lng: Double) {
   val uri = Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lng")
   val mapsIntent =
@@ -513,6 +517,7 @@ fun emeraldTopAppBarColors(): TopAppBarColors {
   val colors = MasjidTheme.colors
   return TopAppBarDefaults.topAppBarColors(
     containerColor = colors.heroGradientStart,
+    scrolledContainerColor = colors.heroGradientStart,
     titleContentColor = colors.onHero,
     navigationIconContentColor = colors.onHero,
     actionIconContentColor = colors.onHero,

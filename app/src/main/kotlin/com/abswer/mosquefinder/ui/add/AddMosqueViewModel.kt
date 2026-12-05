@@ -1,7 +1,10 @@
 package com.abswer.mosquefinder.ui.add
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -82,6 +85,8 @@ data class AddMosqueFormState(
   val capacityText: String = "",
   val institutions: MosqueInstitutions = MosqueInstitutions(),
   val compressedPhotoBytes: ByteArray? = null,
+  val previewPhotoBitmap: ImageBitmap? = null,
+  val maxPhotoLimitKb: Int = ImageCompressor.MAX_PHOTO_BYTES / 1024,
   val isCompressingPhoto: Boolean = false,
   val isSubmitting: Boolean = false,
   val errorMessage: String? = null,
@@ -236,7 +241,7 @@ class AddMosqueViewModel @Inject constructor(
     }
   }
 
-  private fun applyDetailToForm(
+  private suspend fun applyDetailToForm(
     d: MosqueDetail,
     photoBytes: ByteArray?,
     existingSubmissionId: String?,
@@ -247,6 +252,16 @@ class AddMosqueViewModel @Inject constructor(
       d.division.ifBlank { bdLocationProvider.findDivisionForDistrict(d.districtCode)?.nameBn.orEmpty() }
     val resolvedDistrictName =
       d.districtNameBn.ifBlank { bdLocationProvider.findDistrictByCode(d.districtCode)?.nameBn.orEmpty() }
+    val decodedPreview =
+      withContext(Dispatchers.IO) {
+        photoBytes?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }.getOrNull() }
+      }
+    val maxBytes =
+      if (isDirectAdminEdit && mediaHostStore.currentConfig().isGitHubConfigured) {
+        ImageCompressor.MAX_EXTERNAL_PHOTO_BYTES
+      } else {
+        ImageCompressor.MAX_PHOTO_BYTES
+      }
     _form.value =
       _form.value.copy(
         existingSubmissionId = existingSubmissionId,
@@ -286,6 +301,8 @@ class AddMosqueViewModel @Inject constructor(
         capacityText = d.facilities.capacity?.toString().orEmpty(),
         institutions = d.institutions,
         compressedPhotoBytes = photoBytes,
+        previewPhotoBitmap = decodedPreview,
+        maxPhotoLimitKb = maxBytes / 1024,
       )
   }
 
@@ -399,11 +416,16 @@ class AddMosqueViewModel @Inject constructor(
           ImageCompressor.MAX_PHOTO_BYTES
         }
       val bytes = ImageCompressor.compressToWebpUnderLimit(context, uri, maxBytes = maxBytes)
+      val decodedPreview =
+        withContext(Dispatchers.IO) {
+          bytes?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }.getOrNull() }
+        }
       _form.value =
         if (bytes != null) {
           _form.value.copy(
             isCompressingPhoto = false,
             compressedPhotoBytes = bytes,
+            previewPhotoBitmap = decodedPreview,
             photoChanged = true,
             photoRemoved = false,
           )
@@ -420,6 +442,7 @@ class AddMosqueViewModel @Inject constructor(
     _form.value =
       _form.value.copy(
         compressedPhotoBytes = null,
+        previewPhotoBitmap = null,
         photoChanged = true,
         photoRemoved = true,
         errorMessage = null,

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,6 +51,18 @@ object BanglaNumberFormatter {
 
   fun toBangla(value: Int): String = toBangla(value.toString())
   fun toBangla(value: Long): String = toBangla(value.toString())
+
+  /** Converts Bangla digits ('০'..'৯') to ASCII digits ('0'..'9') for numeric form fields. */
+  fun toEnglishDigits(input: String): String =
+    buildString(input.length) {
+      for (ch in input) {
+        if (ch in '০'..'৯') {
+          append(('0' + (ch - '০')))
+        } else {
+          append(ch)
+        }
+      }
+    }
 }
 
 /**

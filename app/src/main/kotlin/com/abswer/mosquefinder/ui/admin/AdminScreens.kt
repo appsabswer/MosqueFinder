@@ -55,6 +55,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,11 +63,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
@@ -87,6 +90,7 @@ import com.abswer.mosquefinder.ui.components.AnimatedStatusChipData
 import com.abswer.mosquefinder.ui.components.AnimatedStatusChipOverlay
 import com.abswer.mosquefinder.ui.components.BanglaNumberFormatter
 import com.abswer.mosquefinder.ui.components.EmptyIllustrationKind
+import com.abswer.mosquefinder.ui.components.MAP_LIBRE_STYLE_URL
 import com.abswer.mosquefinder.ui.components.PillSelectorField
 import com.abswer.mosquefinder.ui.components.ShimmerMosqueList
 import com.abswer.mosquefinder.ui.components.StaggeredAnimatedItem
@@ -98,6 +102,10 @@ import com.abswer.mosquefinder.ui.components.reportReasonLabel
 import com.abswer.mosquefinder.ui.components.trustBadgeLabel
 import com.abswer.mosquefinder.ui.theme.MasjidTheme
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.layers.CircleLayer
@@ -120,7 +128,8 @@ fun AdminPanelScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val roleInfo by viewModel.roleInfo.collectAsStateWithLifecycle()
   var activeChip by remember { mutableStateOf<AnimatedStatusChipData?>(null) }
-  var selectedTab by remember { mutableIntStateOf(0) }
+  var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+  val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
   LaunchedEffect(uiState.message) {
     uiState.message?.let { msg ->
@@ -130,10 +139,12 @@ fun AdminPanelScreen(
   }
 
   Scaffold(
+    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     topBar = {
       TopAppBar(
         title = { Text(stringResource(R.string.admin_title), fontWeight = FontWeight.Bold) },
         colors = emeraldTopAppBarColors(),
+        scrollBehavior = scrollBehavior,
         navigationIcon = {
           IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
@@ -291,6 +302,15 @@ private fun AdminDashboardTab(
           Text("প্রকাশিত মসজিদ খুঁজুন ও এডিট করুন")
         }
       }
+    } else if (!uiState.isLoading) {
+      item {
+        AnimatedEmptyStateView(
+          kind = EmptyIllustrationKind.ADMIN,
+          icon = Icons.Default.CloudDone,
+          message = "এখনো কোনো জেলা প্রকাশিত হয়নি",
+          subtitle = "সাবমিশন অনুমোদন করলে জেলা প্যাক এখানে দেখা যাবে।",
+        )
+      }
     }
     itemsIndexed(uiState.catalogDistricts.values.sortedByDescending { it.count }) { idx, d ->
       StaggeredAnimatedItem(index = idx) {
@@ -358,7 +378,7 @@ private fun AdminPendingTab(
 ) {
   val dimens = MasjidTheme.dimens
   val shapes = MasjidTheme.shapes
-  var showDistSheet by remember { mutableStateOf(false) }
+  var showDistSheet by rememberSaveable { mutableStateOf(false) }
   val filtered =
     remember(uiState.pendingSubmissions, uiState.selectedDistrictFilter) {
       val code = uiState.selectedDistrictFilter
@@ -503,12 +523,20 @@ private fun AdminReportsTab(
 ) {
   val dimens = MasjidTheme.dimens
   val shapes = MasjidTheme.shapes
+  if (uiState.isLoading && uiState.openReports.isEmpty()) {
+    Box(modifier = Modifier.fillMaxSize().padding(dimens.screenPadding)) {
+      ShimmerMosqueList(count = 2)
+    }
+    return
+  }
   if (uiState.openReports.isEmpty()) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
       AnimatedEmptyStateView(
         kind = EmptyIllustrationKind.ADMIN,
         icon = Icons.Default.CheckCircle,
         message = "কোনো খোলা রিপোর্ট নেই।",
+        actionLabel = stringResource(R.string.btn_refresh),
+        onAction = viewModel::refreshAll,
       )
     }
     return
@@ -566,10 +594,10 @@ private fun AdminReportsTab(
 private fun AdminUsersTab(isSuperAdmin: Boolean, viewModel: AdminViewModel) {
   val dimens = MasjidTheme.dimens
   val shapes = MasjidTheme.shapes
-  var blockUid by remember { mutableStateOf("") }
-  var modUid by remember { mutableStateOf("") }
-  var selectedDistrictCode by remember { mutableStateOf("BD-13") }
-  var showDistSheet by remember { mutableStateOf(false) }
+  var blockUid by rememberSaveable { mutableStateOf("") }
+  var modUid by rememberSaveable { mutableStateOf("") }
+  var selectedDistrictCode by rememberSaveable { mutableStateOf("BD-13") }
+  var showDistSheet by rememberSaveable { mutableStateOf(false) }
 
   Column(
     modifier =
@@ -599,6 +627,7 @@ private fun AdminUsersTab(isSuperAdmin: Boolean, viewModel: AdminViewModel) {
         Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceMd)) {
           Button(
             onClick = { viewModel.setUserBlocked(blockUid, true) },
+            enabled = blockUid.isNotBlank(),
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
             shape = shapes.buttonCompact,
             modifier = Modifier.weight(1f),
@@ -607,6 +636,7 @@ private fun AdminUsersTab(isSuperAdmin: Boolean, viewModel: AdminViewModel) {
           }
           OutlinedButton(
             onClick = { viewModel.setUserBlocked(blockUid, false) },
+            enabled = blockUid.isNotBlank(),
             shape = shapes.buttonCompact,
             modifier = Modifier.weight(1f),
           ) {
@@ -649,6 +679,7 @@ private fun AdminUsersTab(isSuperAdmin: Boolean, viewModel: AdminViewModel) {
                   listOf(selectedDistrictCode),
                 )
               },
+              enabled = modUid.isNotBlank(),
               shape = shapes.buttonCompact,
               modifier = Modifier.weight(1f),
             ) {
@@ -656,6 +687,7 @@ private fun AdminUsersTab(isSuperAdmin: Boolean, viewModel: AdminViewModel) {
             }
             OutlinedButton(
               onClick = { viewModel.assignDistrictModerator(modUid, UserRole.USER, emptyList()) },
+              enabled = modUid.isNotBlank(),
               shape = shapes.buttonCompact,
               modifier = Modifier.weight(1f),
             ) {
@@ -1043,14 +1075,15 @@ fun AdminReviewScreen(
       return@Scaffold
     }
 
-    var editedNameBn by remember(sub.id) { mutableStateOf(sub.detail.nameBn) }
-    var editedVillage by remember(sub.id) { mutableStateOf(sub.detail.villageOrArea) }
-    var editedUpazila by remember(sub.id) { mutableStateOf(sub.detail.upazila) }
-    var selectedBadge by remember(sub.id) { mutableStateOf(TrustBadge.APPROVED) }
-    var checkAkida by remember(sub.id) { mutableStateOf(false) }
-    var checkLocation by remember(sub.id) { mutableStateOf(false) }
-    var checkNoDuplicate by remember(sub.id) { mutableStateOf(false) }
-    var reasonText by remember(sub.id) { mutableStateOf("") }
+    var editedNameBn by rememberSaveable(sub.id) { mutableStateOf(sub.detail.nameBn) }
+    var editedVillage by rememberSaveable(sub.id) { mutableStateOf(sub.detail.villageOrArea) }
+    var editedUpazila by rememberSaveable(sub.id) { mutableStateOf(sub.detail.upazila) }
+    var selectedBadgeName by rememberSaveable(sub.id) { mutableStateOf(TrustBadge.APPROVED.name) }
+    val selectedBadge = TrustBadge.entries.firstOrNull { it.name == selectedBadgeName } ?: TrustBadge.APPROVED
+    var checkAkida by rememberSaveable(sub.id) { mutableStateOf(false) }
+    var checkLocation by rememberSaveable(sub.id) { mutableStateOf(false) }
+    var checkNoDuplicate by rememberSaveable(sub.id) { mutableStateOf(false) }
+    var reasonText by rememberSaveable(sub.id) { mutableStateOf("") }
 
     val pinColor = colors.mapClusterFill
     val pinStroke = colors.mapPinStroke
@@ -1059,7 +1092,7 @@ fun AdminReviewScreen(
 
     val mapState =
       rememberMapState(
-        baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/liberty"),
+        baseStyle = BaseStyle.Uri(MAP_LIBRE_STYLE_URL),
         initialCameraPosition =
           CameraPosition(
             center = Position(latitude = sub.detail.lat, longitude = sub.detail.lng),
@@ -1067,7 +1100,37 @@ fun AdminReviewScreen(
           ),
       ) {
         val pinJson =
-          """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[${sub.detail.lng},${sub.detail.lat}]},"properties":{}}]}"""
+          remember(sub.detail.lat, sub.detail.lng) {
+            buildJsonObject {
+              put("type", JsonPrimitive("FeatureCollection"))
+              put(
+                "features",
+                buildJsonArray {
+                  add(
+                    buildJsonObject {
+                      put("type", JsonPrimitive("Feature"))
+                      put(
+                        "geometry",
+                        buildJsonObject {
+                          put("type", JsonPrimitive("Point"))
+                          put(
+                            "coordinates",
+                            JsonArray(
+                              listOf(
+                                JsonPrimitive(sub.detail.lng),
+                                JsonPrimitive(sub.detail.lat),
+                              ),
+                            ),
+                          )
+                        },
+                      )
+                      put("properties", buildJsonObject { })
+                    },
+                  )
+                },
+              )
+            }.toString()
+          }
         val src = rememberGeoJsonSource(data = GeoJsonData.JsonString(pinJson))
         CircleLayer(
           id = "review-pin-layer",
@@ -1187,8 +1250,15 @@ fun AdminReviewScreen(
         HorizontalDivider()
         Text(stringResource(R.string.admin_select_badge), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         listOf(TrustBadge.FIELD_VERIFIED, TrustBadge.COMMUNITY_CONFIRMED, TrustBadge.APPROVED).forEach { badge ->
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(selected = selectedBadge == badge, onClick = { selectedBadge = badge })
+          Row(
+            modifier =
+              Modifier
+                .fillMaxWidth()
+                .clip(shapes.chip)
+                .clickable { selectedBadgeName = badge.name },
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            RadioButton(selected = selectedBadge == badge, onClick = { selectedBadgeName = badge.name })
             Text(trustBadgeLabel(badge))
           }
         }
@@ -1227,7 +1297,14 @@ fun AdminReviewScreen(
               )
             viewModel.approveSubmission(sub, updatedDetail, selectedBadge, onDone = onBack)
           },
-          enabled = checkAkida && checkLocation && checkNoDuplicate && !uiState.isActionInProgress,
+          enabled =
+            editedNameBn.isNotBlank() &&
+              editedVillage.isNotBlank() &&
+              editedUpazila.isNotBlank() &&
+              checkAkida &&
+              checkLocation &&
+              checkNoDuplicate &&
+              !uiState.isActionInProgress,
           shape = shapes.button,
           modifier = Modifier.fillMaxWidth().height(dimens.buttonHeight),
         ) {

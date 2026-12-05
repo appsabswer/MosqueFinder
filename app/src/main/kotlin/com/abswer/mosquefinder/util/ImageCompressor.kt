@@ -21,59 +21,61 @@ object ImageCompressor {
     uri: Uri,
     maxBytes: Int = MAX_PHOTO_BYTES,
   ): ByteArray? = withContext(Dispatchers.IO) {
-    val resolver = context.contentResolver
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+    runCatching {
+      val resolver = context.contentResolver
+      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+      if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
 
-    var sampleSize = 1
-    while (
-      bounds.outWidth / sampleSize > INITIAL_MAX_DIM * 2 ||
-      bounds.outHeight / sampleSize > INITIAL_MAX_DIM * 2
-    ) {
-      sampleSize *= 2
-    }
+      var sampleSize = 1
+      while (
+        bounds.outWidth / sampleSize > INITIAL_MAX_DIM * 2 ||
+        bounds.outHeight / sampleSize > INITIAL_MAX_DIM * 2
+      ) {
+        sampleSize *= 2
+      }
 
-    val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-    val decoded = resolver.openInputStream(uri)?.use {
-      BitmapFactory.decodeStream(it, null, decodeOpts)
-    } ?: return@withContext null
+      val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+      val decoded = resolver.openInputStream(uri)?.use {
+        BitmapFactory.decodeStream(it, null, decodeOpts)
+      } ?: return@withContext null
 
-    var currentBitmap = scaleDown(decoded, INITIAL_MAX_DIM)
-    if (currentBitmap !== decoded) decoded.recycle()
+      var currentBitmap = scaleDown(decoded, INITIAL_MAX_DIM)
+      if (currentBitmap !== decoded) decoded.recycle()
 
-    try {
-      val format =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-          Bitmap.CompressFormat.WEBP_LOSSY
-        } else {
-          @Suppress("DEPRECATION")
-          Bitmap.CompressFormat.WEBP
-        }
+      try {
+        val format =
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Bitmap.CompressFormat.WEBP_LOSSY
+          } else {
+            @Suppress("DEPRECATION")
+            Bitmap.CompressFormat.WEBP
+          }
 
-      var targetDim = INITIAL_MAX_DIM
-      repeat(4) {
-        for (quality in listOf(80, 65, 50, 35, 25)) {
-          val out = ByteArrayOutputStream()
-          currentBitmap.compress(format, quality, out)
-          val bytes = out.toByteArray()
-          if (bytes.size <= maxBytes) {
-            return@withContext bytes
+        var targetDim = INITIAL_MAX_DIM
+        repeat(4) {
+          for (quality in listOf(80, 65, 50, 35, 25)) {
+            val out = ByteArrayOutputStream()
+            currentBitmap.compress(format, quality, out)
+            val bytes = out.toByteArray()
+            if (bytes.size <= maxBytes) {
+              return@withContext bytes
+            }
+          }
+          targetDim = (targetDim * 0.72f).roundToInt().coerceAtLeast(320)
+          val resized = scaleDown(currentBitmap, targetDim)
+          if (resized !== currentBitmap) {
+            currentBitmap.recycle()
+            currentBitmap = resized
           }
         }
-        targetDim = (targetDim * 0.72f).roundToInt().coerceAtLeast(320)
-        val resized = scaleDown(currentBitmap, targetDim)
-        if (resized !== currentBitmap) {
+        null
+      } finally {
+        if (!currentBitmap.isRecycled) {
           currentBitmap.recycle()
-          currentBitmap = resized
         }
       }
-      null
-    } finally {
-      if (!currentBitmap.isRecycled) {
-        currentBitmap.recycle()
-      }
-    }
+    }.getOrNull()
   }
 
   private fun scaleDown(source: Bitmap, maxDimension: Int): Bitmap {

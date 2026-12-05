@@ -57,6 +57,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,7 +71,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abswer.mosquefinder.R
 import com.abswer.mosquefinder.data.local.DarkModePreference
 import com.abswer.mosquefinder.domain.model.SubmissionStatus
-import com.abswer.mosquefinder.ui.components.AnimatedBrandAuroraBrush
 import com.abswer.mosquefinder.ui.components.AnimatedStatusChipData
 import com.abswer.mosquefinder.ui.components.AnimatedStatusChipOverlay
 import com.abswer.mosquefinder.ui.components.BanglaNumberFormatter
@@ -82,6 +82,7 @@ import com.abswer.mosquefinder.ui.components.StatusChipTone
 import com.abswer.mosquefinder.ui.components.VisualButtonTone
 import com.abswer.mosquefinder.ui.components.VisualPrimaryActionButton
 import com.abswer.mosquefinder.ui.components.VisualTonalActionButton
+import com.abswer.mosquefinder.ui.components.animatedAuroraBackground
 import com.abswer.mosquefinder.ui.components.cardBorderStroke
 import com.abswer.mosquefinder.ui.components.openExternalUrl
 import com.abswer.mosquefinder.ui.theme.MasjidTheme
@@ -108,8 +109,9 @@ fun ProfileScreen(
   val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
   var activeChip by remember { mutableStateOf<AnimatedStatusChipData?>(null) }
 
-  var showDeleteDialog by remember { mutableStateOf(false) }
-  var showDistrictSheet by remember { mutableStateOf(false) }
+  var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+  var showDistrictSheet by rememberSaveable { mutableStateOf(false) }
+  var pendingRemoveDistrictCode by rememberSaveable { mutableStateOf<String?>(null) }
 
   LaunchedEffect(Unit) {
     viewModel.refreshProfileAndRole()
@@ -141,7 +143,7 @@ fun ProfileScreen(
             Modifier
               .fillMaxWidth()
               .clip(shapes.heroCompactBottom)
-              .background(AnimatedBrandAuroraBrush()),
+              .animatedAuroraBackground(),
         ) {
           IslamicGeometricOverlay(modifier = Modifier.matchParentSize())
           HeroAmbientGlowOverlay(modifier = Modifier.matchParentSize())
@@ -372,11 +374,21 @@ fun ProfileScreen(
                       color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                   }
-                  IconButton(onClick = { viewModel.syncDistrict(meta.districtCode) }) {
+                  IconButton(
+                    onClick = { viewModel.syncDistrict(meta.districtCode) },
+                    modifier = Modifier.size(dimens.minTouchTarget),
+                  ) {
                     Icon(Icons.Default.Sync, contentDescription = stringResource(R.string.btn_refresh))
                   }
-                  IconButton(onClick = { viewModel.removeOfflineDistrict(meta.districtCode) }) {
-                    Icon(Icons.Default.Delete, contentDescription = null)
+                  IconButton(
+                    onClick = { pendingRemoveDistrictCode = meta.districtCode },
+                    modifier = Modifier.size(dimens.minTouchTarget),
+                  ) {
+                    Icon(
+                      Icons.Default.Delete,
+                      contentDescription = stringResource(R.string.btn_cancel),
+                      tint = MaterialTheme.colorScheme.error,
+                    )
                   }
                 }
               }
@@ -462,6 +474,32 @@ fun ProfileScreen(
         }
       }
     }
+  }
+
+  pendingRemoveDistrictCode?.let { targetCode ->
+    val targetName = syncedDistricts.firstOrNull { it.districtCode == targetCode }?.districtNameBn ?: targetCode
+    AlertDialog(
+      onDismissRequest = { pendingRemoveDistrictCode = null },
+      title = { Text("অফলাইন প্যাক মুছবেন?") },
+      text = { Text("$targetName জেলার সংরক্ষিত অফলাইন মসজিদ ডেটা ফোন থেকে মুছে যাবে।") },
+      confirmButton = {
+        Button(
+          onClick = {
+            viewModel.removeOfflineDistrict(targetCode)
+            pendingRemoveDistrictCode = null
+          },
+          colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+          shape = shapes.buttonCompact,
+        ) {
+          Text("মুছে ফেলুন")
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { pendingRemoveDistrictCode = null }) {
+          Text(stringResource(R.string.btn_cancel))
+        }
+      },
+    )
   }
 
   if (showDeleteDialog) {

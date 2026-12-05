@@ -1,7 +1,6 @@
 package com.abswer.mosquefinder.ui.add
 
 import android.Manifest
-import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -70,17 +69,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -89,13 +89,14 @@ import com.abswer.mosquefinder.data.repository.DeviceLocation
 import com.abswer.mosquefinder.domain.model.FacilityState
 import com.abswer.mosquefinder.domain.model.MosqueType
 import com.abswer.mosquefinder.domain.model.TrustBadge
-import com.abswer.mosquefinder.ui.components.AnimatedBrandAuroraBrush
 import com.abswer.mosquefinder.ui.components.BanglaNumberFormatter
 import com.abswer.mosquefinder.ui.components.IslamicGeometricOverlay
+import com.abswer.mosquefinder.ui.components.MAP_LIBRE_STYLE_URL
 import com.abswer.mosquefinder.ui.components.PillSelectorField
 import com.abswer.mosquefinder.ui.components.StepProgressHeader
 import com.abswer.mosquefinder.ui.components.VisualButtonTone
 import com.abswer.mosquefinder.ui.components.VisualPrimaryActionButton
+import com.abswer.mosquefinder.ui.components.animatedAuroraBackground
 import com.abswer.mosquefinder.ui.components.cardBorderStroke
 import com.abswer.mosquefinder.ui.components.facilityStateLabel
 import com.abswer.mosquefinder.ui.components.mosqueTypeLabel
@@ -136,7 +137,7 @@ fun AddMosqueScreen(
   val motion = MasjidTheme.motion
 
   val form by viewModel.form.collectAsStateWithLifecycle()
-  var showMapPicker by remember { mutableStateOf(false) }
+  var showMapPicker by rememberSaveable { mutableStateOf(false) }
   val scrollState = rememberScrollState()
   val isEditingPublished = !form.targetMosqueId.isNullOrBlank() && form.existingSubmissionId.isNullOrBlank()
   val headerTitle =
@@ -202,7 +203,7 @@ fun AddMosqueScreen(
           Modifier
             .fillMaxWidth()
             .clip(shapes.heroCompactBottom)
-            .background(AnimatedBrandAuroraBrush()),
+            .animatedAuroraBackground(),
       ) {
         IslamicGeometricOverlay(modifier = Modifier.matchParentSize())
         Column(
@@ -368,7 +369,7 @@ fun AddMosqueScreen(
             OutlinedButton(
               onClick = viewModel::previousStep,
               shape = shapes.button,
-              modifier = Modifier.weight(1f).height(dimens.buttonHeightCompact + dimens.spaceXs),
+              modifier = Modifier.weight(1f).height(dimens.buttonHeightCompact),
             ) {
               Text(stringResource(R.string.btn_previous))
             }
@@ -378,7 +379,7 @@ fun AddMosqueScreen(
               onClick = viewModel::nextStep,
               enabled = !form.isLoadingExisting,
               shape = shapes.button,
-              modifier = Modifier.weight(1f).height(dimens.buttonHeightCompact + dimens.spaceXs),
+              modifier = Modifier.weight(1f).height(dimens.buttonHeightCompact),
             ) {
               Text(stringResource(R.string.btn_next))
             }
@@ -387,7 +388,7 @@ fun AddMosqueScreen(
               onClick = viewModel::submit,
               enabled = !form.isSubmitting && !form.isLoadingExisting,
               shape = shapes.button,
-              modifier = Modifier.weight(1f).height(dimens.buttonHeightCompact + dimens.spaceXs),
+              modifier = Modifier.weight(1f).height(dimens.buttonHeightCompact),
             ) {
               if (form.isSubmitting) {
                 CircularProgressIndicator(
@@ -436,7 +437,8 @@ private fun StepLocation(
 ) {
   val dimens = MasjidTheme.dimens
   val shapes = MasjidTheme.shapes
-  var sheetType by remember { mutableStateOf(AddSheetType.NONE) }
+  var sheetTypeName by rememberSaveable { mutableStateOf(AddSheetType.NONE.name) }
+  val sheetType = AddSheetType.entries.firstOrNull { it.name == sheetTypeName } ?: AddSheetType.NONE
   val districts = remember(form.divisionNameBn) { viewModel.districtsForDivision(form.divisionNameBn) }
   val upazilas = remember(form.districtCode) { viewModel.upazilasForDistrict(form.districtCode) }
   val gpsPermLauncher =
@@ -485,6 +487,7 @@ private fun StepLocation(
           text = stringResource(R.string.add_use_current_gps),
           style = MaterialTheme.typography.labelLarge,
           maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
         )
       }
     }
@@ -502,6 +505,7 @@ private fun StepLocation(
           text = stringResource(R.string.add_pick_on_map),
           style = MaterialTheme.typography.labelLarge,
           maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
         )
       }
     }
@@ -558,17 +562,17 @@ private fun StepLocation(
   PillSelectorField(
     label = stringResource(R.string.field_division_req),
     value = form.divisionNameBn,
-    onClick = { sheetType = AddSheetType.DIVISION },
+    onClick = { sheetTypeName = AddSheetType.DIVISION.name },
   )
   PillSelectorField(
     label = stringResource(R.string.field_district_req),
     value = form.districtNameBn,
-    onClick = { sheetType = AddSheetType.DISTRICT },
+    onClick = { sheetTypeName = AddSheetType.DISTRICT.name },
   )
   PillSelectorField(
     label = stringResource(R.string.field_upazila_req),
     value = form.upazila,
-    onClick = { sheetType = AddSheetType.UPAZILA },
+    onClick = { sheetTypeName = AddSheetType.UPAZILA.name },
   )
 
   OutlinedTextField(
@@ -595,7 +599,10 @@ private fun StepLocation(
   Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceMd)) {
     OutlinedTextField(
       value = form.postCode,
-      onValueChange = { v -> viewModel.update { it.copy(postCode = v) } },
+      onValueChange = { v ->
+        val normalized = BanglaNumberFormatter.toEnglishDigits(v).filter(Char::isDigit).take(6)
+        viewModel.update { it.copy(postCode = normalized) }
+      },
       label = { Text(stringResource(R.string.field_postcode_opt)) },
       keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
       shape = shapes.button,
@@ -625,7 +632,7 @@ private fun StepLocation(
   )
 
   if (sheetType != AddSheetType.NONE) {
-    ModalBottomSheet(onDismissRequest = { sheetType = AddSheetType.NONE }, shape = shapes.sheetTop) {
+    ModalBottomSheet(onDismissRequest = { sheetTypeName = AddSheetType.NONE.name }, shape = shapes.sheetTop) {
       LazyColumn(modifier = Modifier.height(dimens.sheetListHeight).padding(bottom = dimens.space3xl)) {
         when (sheetType) {
           AddSheetType.DIVISION ->
@@ -640,7 +647,7 @@ private fun StepLocation(
                     upazila = firstDist?.upazilas?.firstOrNull() ?: "",
                   )
                 }
-                sheetType = AddSheetType.NONE
+                sheetTypeName = AddSheetType.NONE.name
               }
             }
           AddSheetType.DISTRICT ->
@@ -653,14 +660,14 @@ private fun StepLocation(
                     upazila = d.upazilas.firstOrNull() ?: "",
                   )
                 }
-                sheetType = AddSheetType.NONE
+                sheetTypeName = AddSheetType.NONE.name
               }
             }
           AddSheetType.UPAZILA ->
-            items(upazilas) { u ->
+            items(upazilas, key = { it }) { u ->
               AddSheetRow(u, form.upazila == u) {
                 viewModel.update { it.copy(upazila = u) }
-                sheetType = AddSheetType.NONE
+                sheetTypeName = AddSheetType.NONE.name
               }
             }
           AddSheetType.NONE -> {}
@@ -770,7 +777,10 @@ private fun StepIdentity(form: AddMosqueFormState, viewModel: AddMosqueViewModel
   )
   OutlinedTextField(
     value = form.establishedYear,
-    onValueChange = { v -> viewModel.update { it.copy(establishedYear = v.filter(Char::isDigit).take(4)) } },
+    onValueChange = { v ->
+      val digits = BanglaNumberFormatter.toEnglishDigits(v).filter(Char::isDigit).take(4)
+      viewModel.update { it.copy(establishedYear = digits) }
+    },
     label = { Text(stringResource(R.string.field_est_year_opt)) },
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     shape = shapes.button,
@@ -928,7 +938,10 @@ private fun StepJamatAndFacilities(form: AddMosqueFormState, viewModel: AddMosqu
     )
     OutlinedTextField(
       value = form.maghribOffsetText,
-      onValueChange = { v -> viewModel.update { it.copy(maghribOffsetText = v.filter(Char::isDigit).take(2)) } },
+      onValueChange = { v ->
+        val digits = BanglaNumberFormatter.toEnglishDigits(v).filter(Char::isDigit).take(3)
+        viewModel.update { it.copy(maghribOffsetText = digits) }
+      },
       label = { Text("মাগরিব (+মিনিট)") },
       keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
       shape = shapes.button,
@@ -995,7 +1008,10 @@ private fun StepJamatAndFacilities(form: AddMosqueFormState, viewModel: AddMosqu
 
   OutlinedTextField(
     value = form.capacityText,
-    onValueChange = { v -> viewModel.update { it.copy(capacityText = v.filter(Char::isDigit).take(6)) } },
+    onValueChange = { v ->
+      val digits = BanglaNumberFormatter.toEnglishDigits(v).filter(Char::isDigit).take(6)
+      viewModel.update { it.copy(capacityText = digits) }
+    },
     label = { Text(stringResource(R.string.fac_capacity)) },
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     shape = shapes.button,
@@ -1112,16 +1128,12 @@ private fun StepPhotoAndReview(
         )
       }
       Text(
-        text = stringResource(R.string.add_pick_photo_btn),
+        text = BanglaNumberFormatter.toBangla("গ্যালারি থেকে ছবি বাছুন (≤ ${form.maxPhotoLimitKb} KB)"),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
       )
       form.compressedPhotoBytes?.let { bytes ->
-        val previewBmp =
-          remember(bytes) {
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-          }
-        if (previewBmp != null) {
+        form.previewPhotoBitmap?.let { previewBmp ->
           Image(
             bitmap = previewBmp,
             contentDescription = form.nameBn,
@@ -1287,7 +1299,7 @@ private fun MapPinPickerDialog(
 
   val mapState =
     rememberMapState(
-      baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/liberty"),
+      baseStyle = BaseStyle.Uri(MAP_LIBRE_STYLE_URL),
       initialCameraPosition =
         CameraPosition(
           center = Position(latitude = initialLat, longitude = initialLng),

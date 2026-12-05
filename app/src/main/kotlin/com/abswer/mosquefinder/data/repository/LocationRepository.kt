@@ -5,8 +5,10 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Geocoder
+import android.location.LocationManager
 import android.os.Build
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
@@ -69,9 +71,27 @@ class LocationRepository @Inject constructor(
     return fine || coarse
   }
 
+  fun isDeviceLocationEnabled(): Boolean {
+    val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return true
+    return runCatching { LocationManagerCompat.isLocationEnabled(lm) }.getOrDefault(true)
+  }
+
   @SuppressLint("MissingPermission")
   suspend fun getCurrentLocation(highAccuracy: Boolean = true): DeviceLocation? {
     if (!hasForegroundLocationPermission()) return null
+    if (!isDeviceLocationEnabled()) {
+      // System GPS toggle is disabled; check last cached location without waiting 11.5s timeout
+      val cachedOnly = runCatching { fusedClient.lastLocation.await() }.getOrNull() ?: return null
+      val hint = reverseGeocodeLocality(cachedOnly.latitude, cachedOnly.longitude)
+      val acc = if (cachedOnly.hasAccuracy()) cachedOnly.accuracy else 0f
+      return DeviceLocation(
+        lat = cachedOnly.latitude,
+        lng = cachedOnly.longitude,
+        localityHint = hint,
+        accuracyMeters = acc,
+        isHighAccuracy = false,
+      )
+    }
 
     val primaryPriority =
       if (highAccuracy && hasFineLocationPermission()) {

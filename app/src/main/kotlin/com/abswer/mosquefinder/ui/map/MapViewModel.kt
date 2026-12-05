@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.abswer.mosquefinder.data.local.BdLocationProvider
 import com.abswer.mosquefinder.data.local.UserPreferencesDataStore
+import com.abswer.mosquefinder.data.remote.toBanglaMessage
 import com.abswer.mosquefinder.data.repository.DeviceLocation
 import com.abswer.mosquefinder.data.repository.LocationRepository
 import com.abswer.mosquefinder.data.repository.MosqueRepository
@@ -169,8 +170,16 @@ class MapViewModel @Inject constructor(
     viewModelScope.launch {
       val nearest = bdLocationProvider.nearestDistrict(lat, lng) ?: return@launch
       _filterState.value = _filterState.value.copy(isSyncingArea = true)
-      mosqueRepository.syncDistrictIfNeeded(nearest.code, force = true)
-      _filterState.value = _filterState.value.copy(isSyncingArea = false)
+      val res = mosqueRepository.syncDistrictIfNeeded(nearest.code, force = true)
+      _filterState.value =
+        _filterState.value.copy(
+          isSyncingArea = false,
+          statusMessage =
+            res.fold(
+              onSuccess = { count -> "${nearest.nameBn} এলাকায় ${count}টি মসজিদ পাওয়া গেছে" },
+              onFailure = { err -> err.toBanglaMessage("এলাকার তথ্য সিঙ্ক করা যায়নি।") },
+            ),
+        )
     }
   }
 

@@ -64,6 +64,16 @@ val BadgeApprovedFg = Color(0xFF92400E)
 val BadgeReverifyBg = Color(0xFFFEE2E2)
 val BadgeReverifyFg = Color(0xFF991B1B)
 
+val ErrorLight = Color(0xFFB42318)
+val OnErrorLight = Color(0xFFFFFFFF)
+val ErrorContainerLight = Color(0xFFFEE4E2)
+val OnErrorContainerLight = Color(0xFF7A271A)
+
+val ErrorDark = Color(0xFFFDA29B)
+val OnErrorDark = Color(0xFF47100E)
+val ErrorContainerDark = Color(0xFF47181B)
+val OnErrorContainerDark = Color(0xFFFEE4E2)
+
 private val BadgeVerifiedBgDark = Color(0xFF0A392E)
 private val BadgeVerifiedFgDark = Color(0xFF5EEAD4)
 private val BadgeCommunityBgDark = Color(0xFF132D4E)

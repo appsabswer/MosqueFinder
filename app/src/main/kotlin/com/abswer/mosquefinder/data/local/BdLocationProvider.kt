@@ -15,20 +15,31 @@ class BdLocationProvider @Inject constructor(
   @param:ApplicationContext private val context: Context,
   private val json: Json,
 ) {
-  private val root: BdLocationsRoot by lazy {
-    val raw = context.assets.open("bd_locations.json").bufferedReader().use { it.readText() }
-    json.decodeFromString<BdLocationsRoot>(raw)
+  @Volatile private var cachedRoot: BdLocationsRoot? = null
+  private val loadLock = Any()
+
+  private fun ensureRoot(): BdLocationsRoot {
+    cachedRoot?.let { return it }
+    return synchronized(loadLock) {
+      cachedRoot?.let { return@synchronized it }
+      val raw = context.assets.open("bd_locations.json").bufferedReader().use { it.readText() }
+      json.decodeFromString<BdLocationsRoot>(raw).also { cachedRoot = it }
+    }
   }
 
-  fun divisions(): List<BdDivision> = root.divisions
+  fun preload() {
+    ensureRoot()
+  }
 
-  fun allDistricts(): List<BdDistrict> = root.divisions.flatMap { it.districts }
+  fun divisions(): List<BdDivision> = ensureRoot().divisions
+
+  fun allDistricts(): List<BdDistrict> = ensureRoot().divisions.flatMap { it.districts }
 
   fun findDistrictByCode(code: String): BdDistrict? =
     allDistricts().firstOrNull { it.code == code }
 
   fun findDivisionForDistrict(districtCode: String): BdDivision? =
-    root.divisions.firstOrNull { div -> div.districts.any { it.code == districtCode } }
+    ensureRoot().divisions.firstOrNull { div -> div.districts.any { it.code == districtCode } }
 
   fun nearestDistrict(lat: Double, lng: Double): BdDistrict? =
     allDistricts().minByOrNull { DistanceCalculator.haversineKm(lat, lng, it.lat, it.lng) }

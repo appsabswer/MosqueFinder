@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -49,6 +50,11 @@ class AuthViewModel @Inject constructor(
       SharingStarted.WhileSubscribed(5000),
       UserPreferences(),
     )
+
+  val isPrefsLoaded: StateFlow<Boolean> =
+    prefs.preferences
+      .map { true }
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
   val roleInfo: StateFlow<RoleInfo> = authRepository.roleInfo
   val userProfile: StateFlow<UserProfile?> = authRepository.userProfile

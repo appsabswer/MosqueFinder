@@ -41,7 +41,7 @@ class MosqueDetailViewModel @Inject constructor(
   authRepository: AuthRepository,
 ) : ViewModel() {
 
-  private val mosqueId: String = checkNotNull(savedStateHandle["mosqueId"])
+  private val mosqueId: String = savedStateHandle.get<String>("mosqueId")?.trim().orEmpty()
 
   private val _uiState = MutableStateFlow(MosqueDetailUiState())
   val uiState: StateFlow<MosqueDetailUiState> = _uiState.asStateFlow()
@@ -63,6 +63,14 @@ class MosqueDetailViewModel @Inject constructor(
   }
 
   fun loadDetail(forceRefresh: Boolean) {
+    if (mosqueId.isBlank()) {
+      _uiState.value =
+        _uiState.value.copy(
+          isLoading = false,
+          errorMessage = "মসজিদের তথ্য পাওয়া যায়নি।",
+        )
+      return
+    }
     viewModelScope.launch {
       _uiState.value =
         _uiState.value.copy(
@@ -99,7 +107,7 @@ class MosqueDetailViewModel @Inject constructor(
   }
 
   private fun loadPhotoInternal(detail: MosqueDetail) {
-    if (_uiState.value.isPhotoLoading || _uiState.value.photoBitmap != null) return
+    if (_uiState.value.isPhotoLoading || _uiState.value.photoBitmap != null || mosqueId.isBlank()) return
     viewModelScope.launch {
       _uiState.value = _uiState.value.copy(isPhotoLoading = true)
       val fileRes =
@@ -110,9 +118,7 @@ class MosqueDetailViewModel @Inject constructor(
         )
       val bitmap =
         withContext(Dispatchers.IO) {
-          fileRes.getOrNull()?.let { file ->
-            BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
-          }
+          fileRes.getOrNull()?.let { file -> decodeSampledFile(file.absolutePath, maxDim = 1280) }
         }
       _uiState.value =
         _uiState.value.copy(
@@ -122,6 +128,18 @@ class MosqueDetailViewModel @Inject constructor(
         )
     }
   }
+
+  private fun decodeSampledFile(path: String, maxDim: Int): ImageBitmap? =
+    runCatching {
+      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      BitmapFactory.decodeFile(path, bounds)
+      var sample = 1
+      while (bounds.outWidth / sample > maxDim || bounds.outHeight / sample > maxDim) {
+        sample *= 2
+      }
+      val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+      BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
+    }.getOrNull()
 
   fun toggleFavorite() {
     viewModelScope.launch {

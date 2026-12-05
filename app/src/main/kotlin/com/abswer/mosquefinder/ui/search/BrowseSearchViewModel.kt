@@ -106,6 +106,10 @@ class BrowseSearchViewModel @Inject constructor(
     _filter.value = _filter.value.copy(onlyMusafir = !_filter.value.onlyMusafir)
   }
 
+  fun clearFilters() {
+    _filter.value = BrowseFilterState(isSyncing = _filter.value.isSyncing)
+  }
+
   fun districtsForCurrentDivision(): List<BdDistrict> {
     val divCode = _filter.value.selectedDivisionCode
     return if (divCode == null) {

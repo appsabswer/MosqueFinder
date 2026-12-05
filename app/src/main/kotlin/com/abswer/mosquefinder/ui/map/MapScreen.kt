@@ -64,6 +64,7 @@ import com.abswer.mosquefinder.ui.components.AnimatedStatusChipOverlay
 import com.abswer.mosquefinder.ui.components.BanglaNumberFormatter
 import com.abswer.mosquefinder.ui.components.EmeraldHeroGradient
 import com.abswer.mosquefinder.ui.components.GlassChipSurface
+import com.abswer.mosquefinder.ui.components.MAP_LIBRE_STYLE_URL
 import com.abswer.mosquefinder.ui.components.MosqueEmblemCanvas
 import com.abswer.mosquefinder.ui.components.StatusChipTone
 import com.abswer.mosquefinder.ui.components.TrustBadgePill
@@ -94,8 +95,6 @@ import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Position
-
-private const val OPEN_FREE_MAP_LIBERTY = "https://tiles.openfreemap.org/styles/liberty"
 
 @Composable
 fun MapScreen(
@@ -140,7 +139,7 @@ fun MapScreen(
 
   val mapState =
     rememberMapState(
-      baseStyle = BaseStyle.Uri(OPEN_FREE_MAP_LIBERTY),
+      baseStyle = BaseStyle.Uri(MAP_LIBRE_STYLE_URL),
       initialCameraPosition =
         CameraPosition(
           center = Position(latitude = filterState.initialLat, longitude = filterState.initialLng),
@@ -275,7 +274,7 @@ fun MapScreen(
   val fabBottomPadding by animateDpAsState(
     targetValue =
       if (hasBottomCard) {
-        dimens.photoHeroHeight + dimens.spaceXl
+        dimens.mapBottomCardOffset
       } else {
         dimens.mapBottomFabOffset
       },
@@ -427,11 +426,12 @@ fun MapScreen(
       }
 
       if (filterState.userLat != null) {
+        val accMeters = filterState.userAccuracyMeters
         val label =
           when {
             filterState.hasCustomAnchor -> "পিক করা পয়েন্ট সক্রিয় • GPS-এ ফিরতে রিসেট করুন"
-            filterState.userAccuracyMeters != null && filterState.userAccuracyMeters!! > 0f ->
-              "আপনার অবস্থান (±${filterState.userAccuracyMeters!!.roundToInt()} মি.) • ম্যাপে ট্যাপ করে পয়েন্ট নিন"
+            accMeters != null && accMeters > 0f ->
+              "আপনার অবস্থান (±${accMeters.roundToInt()} মি.) • ম্যাপে ট্যাপ করে পয়েন্ট নিন"
             else -> "ম্যাপে যেকোনো স্থানে ট্যাপ করে সঠিক পয়েন্ট বাছতে পারেন"
           }
         GlassChipSurface(
@@ -449,6 +449,19 @@ fun MapScreen(
           }
           Text(
             text = BanglaNumberFormatter.toBangla(label),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+      if (filterState.hasResolvedInitialCenter && mosques.isEmpty() && !filterState.isSyncingArea) {
+        GlassChipSurface(
+          contentPadding = PaddingValues(horizontal = dimens.chipPadH, vertical = dimens.chipSmallPadV),
+        ) {
+          Text(
+            text = "ম্যাপে মসজিদ দেখতে উপরের \"এই এলাকায় খুঁজুন\" বাটনে ট্যাপ করুন",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,

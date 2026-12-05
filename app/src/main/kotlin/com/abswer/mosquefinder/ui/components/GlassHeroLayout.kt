@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -157,6 +159,40 @@ fun HeroAmbientGlowOverlay(modifier: Modifier = Modifier) {
       radius = size.width * 0.50f,
       center = leftCenter,
     )
+  }
+}
+
+/**
+ * Draw-phase animated aurora hero gradient that avoids triggering Compose recompositions on every frame.
+ */
+fun Modifier.animatedAuroraBackground(): Modifier = composed {
+  val colors = MasjidTheme.colors
+  val motion = MasjidTheme.motion
+  val transition = rememberInfiniteTransition(label = "aurora")
+  val startShift =
+    transition.animateColor(
+      initialValue = colors.heroGradientStart,
+      targetValue = colors.heroGradientMid,
+      animationSpec =
+        infiniteRepeatable(
+          animation = tween(motion.durationAuroraMs),
+          repeatMode = RepeatMode.Reverse,
+        ),
+      label = "aurora_start",
+    )
+  val endShift =
+    transition.animateColor(
+      initialValue = colors.heroGradientMid,
+      targetValue = colors.heroGradientEnd,
+      animationSpec =
+        infiniteRepeatable(
+          animation = tween(motion.durationAuroraMs),
+          repeatMode = RepeatMode.Reverse,
+        ),
+      label = "aurora_end",
+    )
+  drawBehind {
+    drawRect(brush = Brush.linearGradient(colors = listOf(startShift.value, endShift.value)))
   }
 }
 

@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
@@ -88,6 +89,9 @@ class ProfileViewModel @Inject constructor(
         }
       }
     }
+    if (authRepository.currentUser() != null) {
+      loadMySubmissions()
+    }
   }
 
   private fun resolveCurrentUserPhotoUrl(): String {
@@ -110,8 +114,21 @@ class ProfileViewModel @Inject constructor(
               instanceFollowRedirects = true
             }
           try {
+            if (conn.responseCode !in 200..299) return@runCatching null
             conn.inputStream.use { stream ->
-              BitmapFactory.decodeStream(stream)?.asImageBitmap()
+              val out = ByteArrayOutputStream()
+              val buf = ByteArray(4096)
+              var total = 0
+              val maxBytes = 512 * 1024
+              while (true) {
+                val read = stream.read(buf)
+                if (read <= 0) break
+                total += read
+                if (total > maxBytes) return@runCatching null
+                out.write(buf, 0, read)
+              }
+              val raw = out.toByteArray()
+              BitmapFactory.decodeByteArray(raw, 0, raw.size)?.asImageBitmap()
             }
           } finally {
             conn.disconnect()

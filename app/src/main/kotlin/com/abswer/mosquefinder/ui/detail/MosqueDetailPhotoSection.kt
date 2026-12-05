@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.abswer.mosquefinder.R
+import com.abswer.mosquefinder.ui.components.rememberShimmerBrush
 import com.abswer.mosquefinder.ui.theme.MasjidTheme
 
 /**
@@ -140,11 +141,7 @@ internal fun MosqueDetailTopPhotoShowcase(
               Modifier
                 .fillMaxWidth()
                 .height(dimens.photoHeroHeight)
-                .background(
-                  Brush.horizontalGradient(
-                    listOf(colors.shimmerBase, colors.shimmerHighlight, colors.shimmerBase),
-                  ),
-                ),
+                .background(rememberShimmerBrush()),
             contentAlignment = Alignment.Center,
           ) {
             Column(

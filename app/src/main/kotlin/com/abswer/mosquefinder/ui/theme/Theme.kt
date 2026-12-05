@@ -36,6 +36,10 @@ private val LightColorScheme =
     onSurfaceVariant = SlateOnSurfaceVariant,
     outline = SoftOutline,
     outlineVariant = CardBorderLight,
+    error = ErrorLight,
+    onError = OnErrorLight,
+    errorContainer = ErrorContainerLight,
+    onErrorContainer = OnErrorContainerLight,
   )
 
 private val DarkColorScheme =
@@ -58,6 +62,10 @@ private val DarkColorScheme =
     onSurfaceVariant = DarkOnSurfaceVariant,
     outline = SoftOutline,
     outlineVariant = CardBorderDark,
+    error = ErrorDark,
+    onError = OnErrorDark,
+    errorContainer = ErrorContainerDark,
+    onErrorContainer = OnErrorContainerDark,
   )
 
 private val LocalIsDarkTheme = staticCompositionLocalOf { false }

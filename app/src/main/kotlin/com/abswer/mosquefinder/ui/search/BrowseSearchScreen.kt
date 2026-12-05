@@ -33,13 +33,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -75,7 +78,9 @@ fun BrowseSearchScreen(
 
   val filter by viewModel.filter.collectAsStateWithLifecycle()
   val results by viewModel.results.collectAsStateWithLifecycle()
-  var activeSheet by remember { mutableStateOf(SearchSheetMode.NONE) }
+  var activeSheetName by rememberSaveable { mutableStateOf(SearchSheetMode.NONE.name) }
+  val activeSheet = SearchSheetMode.entries.firstOrNull { it.name == activeSheetName } ?: SearchSheetMode.NONE
+  val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
   val districts = remember(filter.selectedDivisionCode) { viewModel.districtsForCurrentDivision() }
   val upazilas = remember(filter.selectedDistrictCode) { viewModel.upazilasForCurrentDistrict() }
@@ -94,10 +99,12 @@ fun BrowseSearchScreen(
     }
 
   Scaffold(
+    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     topBar = {
       TopAppBar(
         title = { Text(stringResource(R.string.search_title), fontWeight = FontWeight.Bold) },
         colors = emeraldTopAppBarColors(),
+        scrollBehavior = scrollBehavior,
         navigationIcon = {
           IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
@@ -128,9 +135,9 @@ fun BrowseSearchScreen(
         modifier =
           Modifier.padding(
             horizontal = dimens.screenPadding,
-            vertical = dimens.spaceLg - dimens.space2xs,
+            vertical = dimens.spaceSm,
           ),
-        verticalArrangement = Arrangement.spacedBy(dimens.spaceLg - dimens.space2xs),
+        verticalArrangement = Arrangement.spacedBy(dimens.spaceSm),
       ) {
         SmartSearchField(
           query = filter.query,
@@ -151,13 +158,13 @@ fun BrowseSearchScreen(
           PillSelectorField(
             label = "বিভাগ",
             value = divLabel,
-            onClick = { activeSheet = SearchSheetMode.DIVISION },
+            onClick = { activeSheetName = SearchSheetMode.DIVISION.name },
             modifier = Modifier.weight(1f),
           )
           PillSelectorField(
             label = "জেলা",
             value = distLabel,
-            onClick = { activeSheet = SearchSheetMode.DISTRICT },
+            onClick = { activeSheetName = SearchSheetMode.DISTRICT.name },
             modifier = Modifier.weight(1f),
           )
         }
@@ -166,7 +173,7 @@ fun BrowseSearchScreen(
           PillSelectorField(
             label = "উপজেলা / থানা",
             value = filter.selectedUpazila ?: stringResource(R.string.search_upazila_all),
-            onClick = { activeSheet = SearchSheetMode.UPAZILA },
+            onClick = { activeSheetName = SearchSheetMode.UPAZILA.name },
           )
         }
 
@@ -210,7 +217,7 @@ fun BrowseSearchScreen(
               label = { Text(stringResource(R.string.map_filter_musafir)) },
             )
           }
-          items(TrustBadge.entries) { badge ->
+          items(TrustBadge.entries, key = { it.name }) { badge ->
             FilterChip(
               selected = filter.selectedBadge == badge,
               onClick = {
@@ -265,11 +272,24 @@ fun BrowseSearchScreen(
           }
         }
         results.isEmpty() -> {
+          val hasActiveFilter =
+            filter.query.isNotBlank() ||
+              filter.selectedDivisionCode != null ||
+              filter.selectedDistrictCode != null ||
+              filter.selectedBadge != null ||
+              filter.onlyWomenPrayer ||
+              filter.onlyParking ||
+              filter.onlyMusafir
           Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             AnimatedEmptyStateView(
               kind = EmptyIllustrationKind.SEARCH,
               icon = Icons.Default.Search,
               message = stringResource(R.string.empty_no_results),
+              subtitle =
+                if (hasActiveFilter) "অন্য কীওয়ার্ড লিখুন বা ফিল্টার রিসেট করে সব মসজিদ দেখুন।"
+                else "জেলা সিলেক্ট করে সিঙ্ক আইকনে ট্যাপ করলে মসজিদের তালিকা ডাউনলোড হবে।",
+              actionLabel = if (hasActiveFilter) "ফিল্টার রিসেট করুন" else null,
+              onAction = if (hasActiveFilter) viewModel::clearFilters else null,
             )
           }
         }
@@ -296,7 +316,7 @@ fun BrowseSearchScreen(
 
   if (activeSheet != SearchSheetMode.NONE) {
     ModalBottomSheet(
-      onDismissRequest = { activeSheet = SearchSheetMode.NONE },
+      onDismissRequest = { activeSheetName = SearchSheetMode.NONE.name },
       shape = shapes.sheetTop,
     ) {
       Column(modifier = Modifier.fillMaxWidth().padding(bottom = dimens.space3xl)) {
@@ -322,7 +342,7 @@ fun BrowseSearchScreen(
                   selected = filter.selectedDivisionCode == null,
                 ) {
                   viewModel.selectDivision(null)
-                  activeSheet = SearchSheetMode.NONE
+                  activeSheetName = SearchSheetMode.NONE.name
                 }
               }
               items(viewModel.divisions, key = { it.code }) { div ->
@@ -331,7 +351,7 @@ fun BrowseSearchScreen(
                   selected = filter.selectedDivisionCode == div.code,
                 ) {
                   viewModel.selectDivision(div.code)
-                  activeSheet = SearchSheetMode.NONE
+                  activeSheetName = SearchSheetMode.NONE.name
                 }
               }
             }
@@ -342,7 +362,7 @@ fun BrowseSearchScreen(
                   selected = filter.selectedDistrictCode == null,
                 ) {
                   viewModel.selectDistrict(null)
-                  activeSheet = SearchSheetMode.NONE
+                  activeSheetName = SearchSheetMode.NONE.name
                 }
               }
               items(districts, key = { it.code }) { d ->
@@ -351,7 +371,7 @@ fun BrowseSearchScreen(
                   selected = filter.selectedDistrictCode == d.code,
                 ) {
                   viewModel.selectDistrict(d.code)
-                  activeSheet = SearchSheetMode.NONE
+                  activeSheetName = SearchSheetMode.NONE.name
                 }
               }
             }
@@ -362,16 +382,16 @@ fun BrowseSearchScreen(
                   selected = filter.selectedUpazila == null,
                 ) {
                   viewModel.selectUpazila(null)
-                  activeSheet = SearchSheetMode.NONE
+                  activeSheetName = SearchSheetMode.NONE.name
                 }
               }
-              items(upazilas) { u ->
+              items(upazilas, key = { it }) { u ->
                 SheetPickRow(
                   label = u,
                   selected = filter.selectedUpazila == u,
                 ) {
                   viewModel.selectUpazila(u)
-                  activeSheet = SearchSheetMode.NONE
+                  activeSheetName = SearchSheetMode.NONE.name
                 }
               }
             }

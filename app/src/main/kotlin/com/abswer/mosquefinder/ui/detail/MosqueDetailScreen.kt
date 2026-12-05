@@ -1,11 +1,9 @@
 package com.abswer.mosquefinder.ui.detail
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,7 +31,6 @@ import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.NightsStay
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WbSunny
@@ -43,13 +39,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -57,17 +51,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -76,10 +72,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abswer.mosquefinder.R
 import com.abswer.mosquefinder.domain.model.FacilityState
 import com.abswer.mosquefinder.domain.model.ReportReason
-import com.abswer.mosquefinder.ui.components.AnimatedBrandAuroraBrush
+import com.abswer.mosquefinder.ui.components.AnimatedEmptyStateView
 import com.abswer.mosquefinder.ui.components.AnimatedStatusChipData
 import com.abswer.mosquefinder.ui.components.AnimatedStatusChipOverlay
 import com.abswer.mosquefinder.ui.components.BanglaNumberFormatter
+import com.abswer.mosquefinder.ui.components.EmptyIllustrationKind
 import com.abswer.mosquefinder.ui.components.HeroAmbientGlowOverlay
 import com.abswer.mosquefinder.ui.components.IslamicGeometricOverlay
 import com.abswer.mosquefinder.ui.components.MosqueEmblemCanvas
@@ -89,6 +86,7 @@ import com.abswer.mosquefinder.ui.components.TrustBadgePill
 import com.abswer.mosquefinder.ui.components.VisualButtonTone
 import com.abswer.mosquefinder.ui.components.VisualPrimaryActionButton
 import com.abswer.mosquefinder.ui.components.VisualQuickTile
+import com.abswer.mosquefinder.ui.components.animatedAuroraBackground
 import com.abswer.mosquefinder.ui.components.cardBorderStroke
 import com.abswer.mosquefinder.ui.components.emeraldTopAppBarColors
 import com.abswer.mosquefinder.ui.components.facilityStateLabel
@@ -117,8 +115,9 @@ fun MosqueDetailScreen(
   val isFavorite by viewModel.isFavorite.collectAsStateWithLifecycle()
   val canDirectEdit by viewModel.canDirectEdit.collectAsStateWithLifecycle()
   var activeChip by remember { mutableStateOf<AnimatedStatusChipData?>(null) }
-  var showReportDialog by remember { mutableStateOf(false) }
-  var showFullscreenPhoto by remember { mutableStateOf(false) }
+  var showReportDialog by rememberSaveable { mutableStateOf(false) }
+  var showFullscreenPhoto by rememberSaveable { mutableStateOf(false) }
+  val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
   val favScale by animateFloatAsState(
     targetValue = if (isFavorite) motion.activeTabScale else 1f,
@@ -142,10 +141,12 @@ fun MosqueDetailScreen(
   }
 
   Scaffold(
+    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     topBar = {
       TopAppBar(
         title = { Text(stringResource(R.string.detail_title), fontWeight = FontWeight.Bold) },
         colors = emeraldTopAppBarColors(),
+        scrollBehavior = scrollBehavior,
         navigationIcon = {
           IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
@@ -180,30 +181,25 @@ fun MosqueDetailScreen(
           .background(MaterialTheme.colorScheme.background)
           .padding(innerPadding),
     ) {
+      val detail = uiState.detail
       when {
         uiState.isLoading -> {
           Box(modifier = Modifier.fillMaxSize().padding(dimens.screenPadding)) {
             ShimmerMosqueList(count = 2)
           }
         }
-        uiState.detail == null -> {
+        detail == null -> {
           Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(
-              horizontalAlignment = Alignment.CenterHorizontally,
-              verticalArrangement = Arrangement.spacedBy(dimens.spaceMd),
-            ) {
-              Text(uiState.errorMessage ?: stringResource(R.string.empty_no_results))
-              Button(
-                onClick = { viewModel.loadDetail(forceRefresh = true) },
-                shape = shapes.button,
-              ) {
-                Text(stringResource(R.string.btn_retry))
-              }
-            }
+            AnimatedEmptyStateView(
+              kind = EmptyIllustrationKind.MOSQUE_NEARBY,
+              message = uiState.errorMessage ?: stringResource(R.string.empty_no_results),
+              subtitle = "ইন্টারনেট সংযোগ পরীক্ষা করে পুনরায় চেষ্টা করুন।",
+              actionLabel = stringResource(R.string.btn_retry),
+              onAction = { viewModel.loadDetail(forceRefresh = true) },
+            )
           }
         }
         else -> {
-          val detail = uiState.detail!!
           val typeLabel = mosqueTypeLabel(detail.type)
           Column(
             modifier =
@@ -238,7 +234,7 @@ fun MosqueDetailScreen(
                 Modifier
                   .fillMaxWidth()
                   .clip(shapes.cardLarge)
-                  .background(AnimatedBrandAuroraBrush()),
+                  .animatedAuroraBackground(),
             ) {
               IslamicGeometricOverlay(modifier = Modifier.matchParentSize())
               HeroAmbientGlowOverlay(modifier = Modifier.matchParentSize())
@@ -699,9 +695,16 @@ private fun ReportMosqueDialog(
     onDismissRequest = onDismiss,
     title = { Text(stringResource(R.string.report_title)) },
     text = {
-      Column(verticalArrangement = Arrangement.spacedBy(dimens.spaceSm)) {
+      Column(verticalArrangement = Arrangement.spacedBy(dimens.spaceXs)) {
         ReportReason.entries.forEach { reason ->
-          Row(verticalAlignment = Alignment.CenterVertically) {
+          Row(
+            modifier =
+              Modifier
+                .fillMaxWidth()
+                .clip(MasjidTheme.shapes.chip)
+                .clickable { selectedReason = reason },
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
             RadioButton(
               selected = selectedReason == reason,
               onClick = { selectedReason = reason },

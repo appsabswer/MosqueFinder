@@ -100,6 +100,17 @@ fun AppNavHost(authViewModel: AuthViewModel) {
   val navController = rememberNavController()
   val currentUser by authViewModel.currentUser.collectAsStateWithLifecycle()
   val prefs by authViewModel.userPreferences.collectAsStateWithLifecycle()
+  val isPrefsLoaded by authViewModel.isPrefsLoaded.collectAsStateWithLifecycle()
+
+  val colors = MasjidTheme.colors
+  val dimens = MasjidTheme.dimens
+  val shapes = MasjidTheme.shapes
+  val motion = MasjidTheme.motion
+
+  if (!isPrefsLoaded) {
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+    return
+  }
 
   val startDestination =
     when {
@@ -121,11 +132,6 @@ fun AppNavHost(authViewModel: AuthViewModel) {
       restoreState = true
     }
   }
-
-  val colors = MasjidTheme.colors
-  val dimens = MasjidTheme.dimens
-  val shapes = MasjidTheme.shapes
-  val motion = MasjidTheme.motion
 
   Scaffold(
     contentWindowInsets =
@@ -448,9 +454,10 @@ fun AppNavHost(authViewModel: AuthViewModel) {
         route = Routes.ADMIN_REVIEW,
         arguments = listOf(navArgument("submissionId") { type = NavType.StringType }),
       ) { backStack ->
-        val subId = backStack.arguments?.getString("submissionId") ?: return@composable
-        val parentEntry = navController.getBackStackEntry(Routes.ADMIN_PANEL)
-        val vm: AdminViewModel = hiltViewModel(parentEntry)
+        val subId = backStack.arguments?.getString("submissionId")?.takeIf { it.isNotBlank() }
+          ?: return@composable
+        val parentEntry = runCatching { navController.getBackStackEntry(Routes.ADMIN_PANEL) }.getOrNull()
+        val vm: AdminViewModel = if (parentEntry != null) hiltViewModel(parentEntry) else hiltViewModel()
         AdminReviewScreen(
           submissionId = subId,
           viewModel = vm,

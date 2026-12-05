@@ -56,7 +56,7 @@ data class MediaHostConfig(
  */
 @Singleton
 class AdminMediaHostStore @Inject constructor(
-  @ApplicationContext context: Context,
+  @param:ApplicationContext private val appContext: Context,
 ) {
   companion object {
     private const val PREFS_NAME = "admin_media_host_prefs"
@@ -105,11 +105,25 @@ class AdminMediaHostStore @Inject constructor(
     }
   }
 
-  private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-  private val _config = MutableStateFlow(loadFromPrefs())
+  private val prefs by lazy { appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
+  private val loadLock = Any()
+  @Volatile private var loaded = false
+  private val _config = MutableStateFlow(MediaHostConfig())
   val config: StateFlow<MediaHostConfig> = _config.asStateFlow()
 
-  fun currentConfig(): MediaHostConfig = _config.value
+  fun preload() {
+    if (loaded) return
+    synchronized(loadLock) {
+      if (loaded) return
+      _config.value = loadFromPrefs()
+      loaded = true
+    }
+  }
+
+  fun currentConfig(): MediaHostConfig {
+    preload()
+    return _config.value
+  }
 
   fun save(newConfig: MediaHostConfig) {
     val normalized =

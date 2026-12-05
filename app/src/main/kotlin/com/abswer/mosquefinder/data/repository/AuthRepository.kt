@@ -182,6 +182,7 @@ class AuthRepository @Inject constructor(
       CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
     }
     firebaseAuth.signOut()
+    database.mosqueDao().clearFavorites()
     _roleInfo.value = RoleInfo()
     _userProfile.value = null
     prefs.clearOnSignOut()
@@ -190,25 +191,28 @@ class AuthRepository @Inject constructor(
   suspend fun deleteAccount(activity: Activity): Result<Unit> =
     runCatching {
       val user = firebaseAuth.currentUser ?: error("সাইন-ইন করা নেই।")
-      // Re-authenticate with Credential Manager so Firebase Auth allows deletion
-      runCatching {
-        val webClientId = context.getString(R.string.default_web_client_id)
-        val credentialManager = CredentialManager.create(activity)
-        val option =
-          GetGoogleIdOption.Builder()
-            .setFilterByAuthorizedAccounts(true)
-            .setServerClientId(webClientId)
-            .setAutoSelectEnabled(true)
-            .build()
-        val cred =
-          credentialManager
-            .getCredential(activity, GetCredentialRequest.Builder().addCredentialOption(option).build())
-            .credential as? CustomCredential
-        if (cred?.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-          val idToken = GoogleIdTokenCredential.createFrom(cred.data).idToken
-          user.reauthenticate(GoogleAuthProvider.getCredential(idToken, null)).await()
-        }
+      // Re-authenticate with Credential Manager before deleting any user data
+      val webClientId = context.getString(R.string.default_web_client_id)
+      val credentialManager = CredentialManager.create(activity)
+      val option =
+        GetGoogleIdOption.Builder()
+          .setFilterByAuthorizedAccounts(true)
+          .setServerClientId(webClientId)
+          .setAutoSelectEnabled(true)
+          .build()
+      val credResult =
+        credentialManager.getCredential(
+          activity,
+          GetCredentialRequest.Builder().addCredentialOption(option).build(),
+        )
+      val cred =
+        credResult.credential as? CustomCredential
+          ?: error("অবৈধ ক্রেডেনশিয়াল ধরন।")
+      if (cred.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+        error("নিরাপত্তা যাচাই সম্পন্ন হয়নি।")
       }
+      val idToken = GoogleIdTokenCredential.createFrom(cred.data).idToken
+      user.reauthenticate(GoogleAuthProvider.getCredential(idToken, null)).await()
 
       // Delete user profile document first while still authenticated
       firestore.collection("users").document(user.uid).delete().await()

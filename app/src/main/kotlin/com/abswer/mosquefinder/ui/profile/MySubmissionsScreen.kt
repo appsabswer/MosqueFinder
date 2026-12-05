@@ -27,12 +27,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,17 +67,20 @@ fun MySubmissionsScreen(
   val submissions by viewModel.mySubmissions.collectAsStateWithLifecycle()
   val isLoading by viewModel.isLoadingSubmissions.collectAsStateWithLifecycle()
   val submissionsError by viewModel.submissionsError.collectAsStateWithLifecycle()
-  val dateFmt = remember { SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.US) }
+  val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+  val dateFmt = remember { SimpleDateFormat("dd/MM/yyyy, hh:mm a", Locale.US) }
 
   LaunchedEffect(Unit) {
     viewModel.loadMySubmissions()
   }
 
   Scaffold(
+    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     topBar = {
       TopAppBar(
         title = { Text(stringResource(R.string.submissions_title), fontWeight = FontWeight.Bold) },
         colors = emeraldTopAppBarColors(),
+        scrollBehavior = scrollBehavior,
         navigationIcon = {
           IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
@@ -221,7 +226,7 @@ fun MySubmissionsScreen(
                         text = "মন্তব্য: ${item.reviewNote}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.padding(dimens.spaceLg - dimens.space2xs),
+                        modifier = Modifier.padding(dimens.spaceMd),
                       )
                     }
                   }
