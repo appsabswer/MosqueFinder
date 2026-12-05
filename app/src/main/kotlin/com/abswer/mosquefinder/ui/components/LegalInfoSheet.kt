@@ -1,5 +1,6 @@
 package com.abswer.mosquefinder.ui.components
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -56,6 +58,7 @@ fun LegalInfoBottomSheet(
 
   val privacyUrl = stringResource(R.string.url_privacy_policy)
   val deleteWebUrl = stringResource(R.string.url_delete_account)
+  val supportEmail = stringResource(R.string.support_email)
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -169,9 +172,35 @@ fun LegalInfoBottomSheet(
             body = stringResource(R.string.legal_delete_how_body),
           )
           LegalInfoCard(
+            title = stringResource(R.string.legal_delete_email_title),
+            body = stringResource(R.string.legal_delete_email_body),
+          )
+          LegalInfoCard(
             title = stringResource(R.string.legal_delete_retained_title),
             body = stringResource(R.string.legal_delete_retained_body),
           )
+          OutlinedButton(
+            onClick = {
+              val mailtoUri =
+                "mailto:$supportEmail?subject=" +
+                  Uri.encode("Account Deletion Request - Sunni Masjid Finder")
+              openExternalUrl(context, mailtoUri)
+            },
+            shape = shapes.button,
+            modifier = Modifier.fillMaxWidth().heightIn(min = dimens.buttonHeightCompact),
+          ) {
+            Icon(
+              imageVector = Icons.Default.Email,
+              contentDescription = null,
+              modifier = Modifier.size(dimens.iconMd),
+            )
+            Spacer(modifier = Modifier.width(dimens.spaceSm))
+            Text(
+              text = stringResource(R.string.legal_email_support_btn),
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
           if (onRequestAccountDeletion != null) {
             Button(
               onClick = {

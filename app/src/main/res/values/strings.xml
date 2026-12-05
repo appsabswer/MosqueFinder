@@ -2,9 +2,10 @@
     <string name="app_name">সুন্নি মসজিদ ফাইন্ডার</string>
     <string name="app_subtitle">আহলে সুন্নাত ওয়াল জামাতের যাচাইকৃত মসজিদ নির্দেশিকা</string>
 
-    <!-- Live Policy URLs -->
+    <!-- Live Policy URLs & Support -->
     <string name="url_privacy_policy">https://globalacademyit.blogspot.com/p/privacy-policy-mosque-finder.html</string>
     <string name="url_delete_account">https://globalacademyit.blogspot.com/p/account-deletion-mosque-finder.html</string>
+    <string name="support_email">admin@abswer.com</string>
 
     <!-- Bottom Navigation -->
     <string name="nav_nearby">কাছের</string>
@@ -252,11 +253,14 @@
     </string-array>
     <string name="legal_delete_title">অ্যাকাউন্ট ও ডাটা মোছার নিয়ম</string>
     <string name="legal_delete_subtitle">ব্যক্তিগত তথ্য সম্পূর্ণভাবে মুছে ফেলার প্রক্রিয়া</string>
-    <string name="legal_delete_how_title">অ্যাপের ভেতর থেকে তাৎক্ষণিক মুছুন</string>
+    <string name="legal_delete_how_title">পদ্ধতি ১: অ্যাপের ভেতর থেকে তাৎক্ষণিক মুছুন</string>
     <string name="legal_delete_how_body">প্রোফাইল ট্যাবে গিয়ে “অ্যাকাউন্ট মুছুন” বাটনে ট্যাপ করুন এবং নিশ্চিত করুন। এতে আপনার Google সাইন-ইন অ্যাকাউন্ট লিংক, প্রোফাইল তথ্য (নাম, ইমেইল) ও সংরক্ষিত ফেভারিট তালিকা তাৎক্ষণিক ও স্থায়ীভাবে মুছে যাবে।</string>
+    <string name="legal_delete_email_title">পদ্ধতি ২: ইমেইলের মাধ্যমে অনুরোধ</string>
+    <string name="legal_delete_email_body">অ্যাপ অ্যাক্সেস না থাকলে আপনার সাইন-ইন করা Google ইমেইল ঠিকানা থেকে admin@abswer.com ঠিকানায় “Account Deletion Request - Sunni Masjid Finder” লিখে পাঠান। ৭ কর্মদিবসের মধ্যে আপনার প্রোফাইল ডাটা মুছে ফেলা হবে।</string>
     <string name="legal_delete_retained_title">কোন ডাটা সংরক্ষিত থাকে?</string>
     <string name="legal_delete_retained_body">আপনি ইতিমধ্যে যেসব সর্বজনীন মসজিদের তথ্য সাবমিট করেছেন এবং অ্যাডমিন কর্তৃক অনুমোদিত হয়েছে, তা জনস্বার্থে মসজিদ নির্দেশিকায় থাকবে (ব্যক্তিগত প্রোফাইল থেকে বিচ্ছিন্ন অবস্থায়)।</string>
     <string name="legal_delete_now_btn">এখনই অ্যাকাউন্ট মুছুন</string>
+    <string name="legal_email_support_btn">ইমেইল পাঠান (admin@abswer.com)</string>
     <string name="legal_open_online_btn">অনলাইনে দেখুন</string>
     <string name="legal_privacy_online_btn">প্রাইভেসি পলিসি (অনলাইন)</string>
     <string name="legal_got_it_btn">বুঝেছি</string>
