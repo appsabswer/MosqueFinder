@@ -77,6 +77,8 @@ import com.abswer.mosquefinder.ui.components.BanglaNumberFormatter
 import com.abswer.mosquefinder.ui.components.ContributionStreakCard
 import com.abswer.mosquefinder.ui.components.HeroAmbientGlowOverlay
 import com.abswer.mosquefinder.ui.components.IslamicGeometricOverlay
+import com.abswer.mosquefinder.ui.components.LegalInfoBottomSheet
+import com.abswer.mosquefinder.ui.components.LegalInfoTopic
 import com.abswer.mosquefinder.ui.components.PillSelectorField
 import com.abswer.mosquefinder.ui.components.StatusChipTone
 import com.abswer.mosquefinder.ui.components.VisualButtonTone
@@ -112,6 +114,7 @@ fun ProfileScreen(
   var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
   var showDistrictSheet by rememberSaveable { mutableStateOf(false) }
   var pendingRemoveDistrictCode by rememberSaveable { mutableStateOf<String?>(null) }
+  var activeLegalTopic by rememberSaveable { mutableStateOf<LegalInfoTopic?>(null) }
 
   LaunchedEffect(Unit) {
     viewModel.refreshProfileAndRole()
@@ -396,8 +399,6 @@ fun ProfileScreen(
           }
 
           val privacyUrl = stringResource(R.string.url_privacy_policy)
-          val termsUrl = stringResource(R.string.url_terms_of_service)
-          val deleteWebUrl = stringResource(R.string.url_delete_account)
 
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             TextButton(onClick = { openExternalUrl(context, privacyUrl) }) {
@@ -408,7 +409,7 @@ fun ProfileScreen(
                 overflow = TextOverflow.Ellipsis,
               )
             }
-            TextButton(onClick = { openExternalUrl(context, termsUrl) }) {
+            TextButton(onClick = { activeLegalTopic = LegalInfoTopic.TERMS_OF_SERVICE }) {
               Text(
                 text = stringResource(R.string.signin_read_terms),
                 maxLines = 1,
@@ -418,7 +419,7 @@ fun ProfileScreen(
             }
           }
           TextButton(
-            onClick = { openExternalUrl(context, deleteWebUrl) },
+            onClick = { activeLegalTopic = LegalInfoTopic.ACCOUNT_DELETION },
             modifier = Modifier.align(Alignment.CenterHorizontally),
           ) {
             Text(stringResource(R.string.profile_delete_web_link))
@@ -525,6 +526,14 @@ fun ProfileScreen(
           Text(stringResource(R.string.btn_cancel))
         }
       },
+    )
+  }
+
+  activeLegalTopic?.let { topic ->
+    LegalInfoBottomSheet(
+      topic = topic,
+      onDismiss = { activeLegalTopic = null },
+      onRequestAccountDeletion = { showDeleteDialog = true },
     )
   }
 }

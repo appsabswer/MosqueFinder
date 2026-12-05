@@ -75,6 +75,8 @@ import com.abswer.mosquefinder.R
 import com.abswer.mosquefinder.ui.components.GoldOrnamentDivider
 import com.abswer.mosquefinder.ui.components.HeroAmbientGlowOverlay
 import com.abswer.mosquefinder.ui.components.IslamicGeometricOverlay
+import com.abswer.mosquefinder.ui.components.LegalInfoBottomSheet
+import com.abswer.mosquefinder.ui.components.LegalInfoTopic
 import com.abswer.mosquefinder.ui.components.MosqueEmblemCanvas
 import com.abswer.mosquefinder.ui.components.PillSelectorField
 import com.abswer.mosquefinder.ui.components.VisualButtonTone
@@ -103,6 +105,7 @@ fun SignInScreen(
   val motion = MasjidTheme.motion
 
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  var activeLegalTopic by rememberSaveable { mutableStateOf<LegalInfoTopic?>(null) }
   val slides =
     remember {
       listOf(
@@ -318,9 +321,8 @@ fun SignInScreen(
               modifier = Modifier.fillMaxWidth(),
               horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
-              val termsUrl = stringResource(R.string.url_terms_of_service)
               val privacyUrl = stringResource(R.string.url_privacy_policy)
-              TextButton(onClick = { openExternalUrl(context, termsUrl) }) {
+              TextButton(onClick = { activeLegalTopic = LegalInfoTopic.TERMS_OF_SERVICE }) {
                 Text(stringResource(R.string.signin_read_terms))
               }
               TextButton(onClick = { openExternalUrl(context, privacyUrl) }) {
@@ -370,6 +372,13 @@ fun SignInScreen(
           )
         }
       }
+    }
+
+    activeLegalTopic?.let { topic ->
+      LegalInfoBottomSheet(
+        topic = topic,
+        onDismiss = { activeLegalTopic = null },
+      )
     }
   }
 }

@@ -2,10 +2,9 @@
     <string name="app_name">সুন্নি মসজিদ ফাইন্ডার</string>
     <string name="app_subtitle">আহলে সুন্নাত ওয়াল জামাতের যাচাইকৃত মসজিদ নির্দেশিকা</string>
 
-    <!-- Hosting / Policy URLs (update after Firebase Hosting deploy) -->
-    <string name="url_privacy_policy">https://sunnimasjidfinder.web.app/privacy.html</string>
-    <string name="url_terms_of_service">https://sunnimasjidfinder.web.app/terms.html</string>
-    <string name="url_delete_account">https://sunnimasjidfinder.web.app/delete-account.html</string>
+    <!-- Live Policy URLs -->
+    <string name="url_privacy_policy">https://globalacademyit.blogspot.com/p/privacy-policy-mosque-finder.html</string>
+    <string name="url_delete_account">https://globalacademyit.blogspot.com/p/account-deletion-mosque-finder.html</string>
 
     <!-- Bottom Navigation -->
     <string name="nav_nearby">কাছের</string>
@@ -236,10 +235,31 @@
     <string name="profile_role_moderator">ভূমিকা: জেলা মডারেটর</string>
     <string name="profile_sign_out">সাইন-আউট</string>
     <string name="profile_delete_account">অ্যাকাউন্ট মুছুন</string>
-    <string name="profile_delete_web_link">ওয়েব থেকে অ্যাকাউন্ট মোছার তথ্য</string>
+    <string name="profile_delete_web_link">অ্যাকাউন্ট ও ডাটা মোছার নিয়ম</string>
     <string name="profile_delete_confirm_title">অ্যাকাউন্ট মুছে ফেলতে চান?</string>
     <string name="profile_delete_confirm_msg">এটি আপনার প্রোফাইল ও ফেভারিট স্থায়ীভাবে মুছে ফেলবে। তবে ইতিমধ্যে অনুমোদিত মসজিদ তথ্য জনস্বার্থে থাকবে।</string>
     <string name="profile_delete_confirm_btn">স্থায়ীভাবে মুছুন</string>
+
+    <!-- In-App Terms & Account Deletion Guide -->
+    <string name="legal_terms_title">ব্যবহারের শর্তাবলি (Terms of Service)</string>
+    <string name="legal_terms_subtitle">সুন্নি মসজিদ ফাইন্ডার ব্যবহারের নীতিমালা</string>
+    <string-array name="legal_terms_points">
+        <item>এই অ্যাপটি বাংলাদেশের আহলে সুন্নাত ওয়াল জামাতের মসজিদের তথ্য সহজলভ্য করার উদ্দেশ্যে তৈরি।</item>
+        <item>ব্যবহারকারী কেবল সত্য, যাচাইযোগ্য ও সম্মানজনক তথ্য এবং ছবি সাবমিট করবেন। কোনো ভুয়া, বিভ্রান্তিকর, মানহানিকর বা আপত্তিকর কন্টেন্ট পাঠানো নিষিদ্ধ।</item>
+        <item>কোনো মসজিদ বা ব্যক্তিকে নেতিবাচকভাবে চিহ্নিত করা বা বিদ্বেষমূলক তথ্য পাঠানো হলে অ্যাকাউন্ট স্থায়ীভাবে ব্লক করা হতে পারে।</item>
+        <item>অ্যাডমিন ও জেলা মডারেটররা নীতিমালা অনুযায়ী সাবমিশন সম্পাদনা, সংশোধন বা বাতিল করার অধিকার সংরক্ষণ করেন।</item>
+        <item>কোনো তথ্য ভুল বা আপত্তিকর মনে হলে অ্যাপের ভেতরেই “ভুল রিপোর্ট” বাটনের মাধ্যমে জানাতে পারবেন।</item>
+    </string-array>
+    <string name="legal_delete_title">অ্যাকাউন্ট ও ডাটা মোছার নিয়ম</string>
+    <string name="legal_delete_subtitle">ব্যক্তিগত তথ্য সম্পূর্ণভাবে মুছে ফেলার প্রক্রিয়া</string>
+    <string name="legal_delete_how_title">অ্যাপের ভেতর থেকে তাৎক্ষণিক মুছুন</string>
+    <string name="legal_delete_how_body">প্রোফাইল ট্যাবে গিয়ে “অ্যাকাউন্ট মুছুন” বাটনে ট্যাপ করুন এবং নিশ্চিত করুন। এতে আপনার Google সাইন-ইন অ্যাকাউন্ট লিংক, প্রোফাইল তথ্য (নাম, ইমেইল) ও সংরক্ষিত ফেভারিট তালিকা তাৎক্ষণিক ও স্থায়ীভাবে মুছে যাবে।</string>
+    <string name="legal_delete_retained_title">কোন ডাটা সংরক্ষিত থাকে?</string>
+    <string name="legal_delete_retained_body">আপনি ইতিমধ্যে যেসব সর্বজনীন মসজিদের তথ্য সাবমিট করেছেন এবং অ্যাডমিন কর্তৃক অনুমোদিত হয়েছে, তা জনস্বার্থে মসজিদ নির্দেশিকায় থাকবে (ব্যক্তিগত প্রোফাইল থেকে বিচ্ছিন্ন অবস্থায়)।</string>
+    <string name="legal_delete_now_btn">এখনই অ্যাকাউন্ট মুছুন</string>
+    <string name="legal_open_online_btn">অনলাইনে দেখুন</string>
+    <string name="legal_privacy_online_btn">প্রাইভেসি পলিসি (অনলাইন)</string>
+    <string name="legal_got_it_btn">বুঝেছি</string>
 
     <!-- Admin Panel -->
     <string name="admin_title">অ্যাডমিন প্যানেল</string>
