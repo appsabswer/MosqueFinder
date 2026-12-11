@@ -7,6 +7,7 @@ import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.NoCredentialException
 import com.abswer.mosquefinder.R
 import com.abswer.mosquefinder.data.local.AppDatabase
 import com.abswer.mosquefinder.data.local.UserPreferencesDataStore
@@ -16,8 +17,10 @@ import com.abswer.mosquefinder.domain.model.RoleInfo
 import com.abswer.mosquefinder.domain.model.UserProfile
 import com.abswer.mosquefinder.domain.model.UserRole
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.DocumentSnapshot
@@ -68,28 +71,8 @@ class AuthRepository @Inject constructor(
   suspend fun signInWithGoogle(activity: Activity): Result<FirebaseUser> =
     runCatching {
       val webClientId = context.getString(R.string.default_web_client_id)
-      val credentialManager = CredentialManager.create(activity)
-      val googleIdOption =
-        GetGoogleIdOption.Builder()
-          .setFilterByAuthorizedAccounts(false)
-          .setServerClientId(webClientId)
-          .setAutoSelectEnabled(false)
-          .build()
-
-      val request =
-        GetCredentialRequest.Builder()
-          .addCredentialOption(googleIdOption)
-          .build()
-
-      val result = credentialManager.getCredential(activity, request)
-      val customCredential =
-        result.credential as? CustomCredential
-          ?: error("অবৈধ ক্রেডেনশিয়াল ধরন।")
-      if (customCredential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-        error("Google ID টোকেন পাওয়া যায়নি।")
-      }
-      val googleToken = GoogleIdTokenCredential.createFrom(customCredential.data)
-      val firebaseCredential = GoogleAuthProvider.getCredential(googleToken.idToken, null)
+      val idToken = requestGoogleIdToken(activity, webClientId, filterAuthorized = false)
+      val firebaseCredential = GoogleAuthProvider.getCredential(idToken, null)
       val authResult = firebaseAuth.signInWithCredential(firebaseCredential).await()
       val user = authResult.user ?: error("ব্যবহারকারীর তথ্য পাওয়া যায়নি।")
 
@@ -97,6 +80,56 @@ class AuthRepository @Inject constructor(
       bootstrapUserAndRole(user)
       user
     }
+
+  suspend fun signInWithEmail(email: String, password: String): Result<FirebaseUser> =
+    runCatching {
+      val cleanEmail = email.trim()
+      require(cleanEmail.isNotBlank() && password.isNotBlank()) { "ইমেইল এবং পাসওয়ার্ড দিন।" }
+      val authResult = firebaseAuth.signInWithEmailAndPassword(cleanEmail, password).await()
+      val user = authResult.user ?: error("ব্যবহারকারীর তথ্য পাওয়া যায়নি।")
+      prefs.setTermsAccepted(true)
+      bootstrapUserAndRole(user)
+      user
+    }
+
+  private suspend fun requestGoogleIdToken(
+    activity: Activity,
+    webClientId: String,
+    filterAuthorized: Boolean,
+  ): String {
+    val credentialManager = CredentialManager.create(activity)
+    val googleIdOption =
+      GetGoogleIdOption.Builder()
+        .setFilterByAuthorizedAccounts(filterAuthorized)
+        .setServerClientId(webClientId)
+        .setAutoSelectEnabled(false)
+        .build()
+
+    val primaryRequest =
+      GetCredentialRequest.Builder()
+        .addCredentialOption(googleIdOption)
+        .build()
+
+    val result =
+      try {
+        credentialManager.getCredential(activity, primaryRequest)
+      } catch (_: NoCredentialException) {
+        val fallbackOption = GetSignInWithGoogleOption.Builder(webClientId).build()
+        val fallbackRequest =
+          GetCredentialRequest.Builder()
+            .addCredentialOption(fallbackOption)
+            .build()
+        credentialManager.getCredential(activity, fallbackRequest)
+      }
+
+    val customCredential =
+      result.credential as? CustomCredential
+        ?: error("অবৈধ ক্রেডেনশিয়াল ধরন।")
+    if (customCredential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+      error("Google ID টোকেন পাওয়া যায়নি।")
+    }
+    return GoogleIdTokenCredential.createFrom(customCredential.data).idToken
+  }
 
   suspend fun refreshSessionMetadata() {
     val user = firebaseAuth.currentUser ?: run {
@@ -191,32 +224,20 @@ class AuthRepository @Inject constructor(
   suspend fun deleteAccount(activity: Activity): Result<Unit> =
     runCatching {
       val user = firebaseAuth.currentUser ?: error("সাইন-ইন করা নেই।")
-      // Re-authenticate with Credential Manager before deleting any user data
-      val webClientId = context.getString(R.string.default_web_client_id)
-      val credentialManager = CredentialManager.create(activity)
-      val option =
-        GetGoogleIdOption.Builder()
-          .setFilterByAuthorizedAccounts(true)
-          .setServerClientId(webClientId)
-          .setAutoSelectEnabled(true)
-          .build()
-      val credResult =
-        credentialManager.getCredential(
-          activity,
-          GetCredentialRequest.Builder().addCredentialOption(option).build(),
-        )
-      val cred =
-        credResult.credential as? CustomCredential
-          ?: error("অবৈধ ক্রেডেনশিয়াল ধরন।")
-      if (cred.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-        error("নিরাপত্তা যাচাই সম্পন্ন হয়নি।")
+      val usesGoogle = user.providerData.any { it.providerId == GoogleAuthProvider.PROVIDER_ID }
+      if (usesGoogle) {
+        val webClientId = context.getString(R.string.default_web_client_id)
+        val idToken = requestGoogleIdToken(activity, webClientId, filterAuthorized = true)
+        user.reauthenticate(GoogleAuthProvider.getCredential(idToken, null)).await()
       }
-      val idToken = GoogleIdTokenCredential.createFrom(cred.data).idToken
-      user.reauthenticate(GoogleAuthProvider.getCredential(idToken, null)).await()
 
       // Delete user profile document first while still authenticated
       firestore.collection("users").document(user.uid).delete().await()
-      user.delete().await()
+      try {
+        user.delete().await()
+      } catch (e: FirebaseAuthRecentLoginRequiredException) {
+        error("নিরাপত্তার জন্য অনুগ্রহ করে সাইন-আউট করে পুনরায় সাইন-ইন করে অ্যাকাউন্ট মুছুন।")
+      }
       database.mosqueDao().clearFavorites()
       prefs.clearOnSignOut()
       _roleInfo.value = RoleInfo()

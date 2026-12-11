@@ -35,6 +35,11 @@
     <string name="signin_title">আসসালামু আলাইকুম ওয়ারাহমাতুল্লাহ</string>
     <string name="signin_desc">আপনার এলাকার যাচাইকৃত আহলে সুন্নাত ওয়াল জামাতের মসজিদ খুঁজতে, জামাতের সময় দেখতে এবং নতুন মসজিদের তথ্য যোগ করতে Google অ্যাকাউন্ট দিয়ে সাইন-ইন করুন।</string>
     <string name="signin_google_button">Google দিয়ে সাইন-ইন করুন</string>
+    <string name="signin_email_button">ইমেইল ও পাসওয়ার্ড দিয়ে সাইন-ইন করুন</string>
+    <string name="signin_email_dialog_title">ইমেইল সাইন-ইন</string>
+    <string name="signin_email_hint">ইমেইল</string>
+    <string name="signin_password_hint">পাসওয়ার্ড</string>
+    <string name="signin_email_submit">সাইন-ইন করুন</string>
     <string name="signin_terms_checkbox">আমি ব্যবহারের শর্তাবলি ও প্রাইভেসি পলিসি পড়েছি এবং সম্মত আছি।</string>
     <string name="signin_read_terms">শর্তাবলি পড়ুন</string>
     <string name="signin_read_privacy">প্রাইভেসি পলিসি</string>

@@ -22,6 +22,38 @@
           }
         },
         {
+          "client_id": "457720872137-h3ls72c9ng0sor5va14r7grpfjedbrjq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.abswer.mosquefinder",
+            "certificate_hash": "d2c7d8ad262ef35a976743d04a600b9cdb4f55f4"
+          }
+        },
+        {
+          "client_id": "457720872137-kdb6t1mftpc02na31q7ta3g564nepp2m.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.abswer.mosquefinder",
+            "certificate_hash": "6816e59d882835e60650228fe60e3466e4bc52fd"
+          }
+        },
+        {
+          "client_id": "457720872137-kve5idmmq1kutgjppts2se2h4jdpkp1a.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.abswer.mosquefinder",
+            "certificate_hash": "523657b6668e911f3ddfc6039c510bb542a16cc7"
+          }
+        },
+        {
+          "client_id": "457720872137-mchg1j0vud2ki76vqrcisi161tm80m1d.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.abswer.mosquefinder",
+            "certificate_hash": "62a4799352486acf0b6e6f260c5e6d063d989b7e"
+          }
+        },
+        {
           "client_id": "457720872137-0dtj9asrh7o2aq2og4bul5d81avjl6h4.apps.googleusercontent.com",
           "client_type": 3
         }

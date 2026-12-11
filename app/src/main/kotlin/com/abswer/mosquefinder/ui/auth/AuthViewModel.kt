@@ -98,6 +98,30 @@ class AuthViewModel @Inject constructor(
     }
   }
 
+  fun signInWithEmail(email: String, password: String, onSignedIn: () -> Unit) {
+    if (!_uiState.value.termsChecked) {
+      _uiState.value = _uiState.value.copy(errorMessage = "সাইন-ইন করার আগে শর্তাবলি ও প্রাইভেসি পলিসিতে সম্মতি দিন।")
+      return
+    }
+    viewModelScope.launch {
+      _uiState.value = _uiState.value.copy(isSigningIn = true, errorMessage = null)
+      val result = authRepository.signInWithEmail(email, password)
+      _uiState.value =
+        result.fold(
+          onSuccess = {
+            onSignedIn()
+            _uiState.value.copy(isSigningIn = false)
+          },
+          onFailure = { err ->
+            _uiState.value.copy(
+              isSigningIn = false,
+              errorMessage = err.toBanglaMessage("ইমেইল সাইন-ইন সম্পন্ন করা যায়নি। ইমেইল ও পাসওয়ার্ড যাচাই করুন।"),
+            )
+          },
+        )
+    }
+  }
+
   fun allDistricts(): List<BdDistrict> = bdLocationProvider.allDistricts()
 
   fun onLocationPermissionGranted(onComplete: () -> Unit) {

@@ -32,14 +32,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Directions
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -48,9 +53,11 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -69,6 +76,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.abswer.mosquefinder.R
@@ -106,6 +116,7 @@ fun SignInScreen(
 
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   var activeLegalTopic by rememberSaveable { mutableStateOf<LegalInfoTopic?>(null) }
+  var showEmailDialog by rememberSaveable { mutableStateOf(false) }
   val slides =
     remember {
       listOf(
@@ -370,8 +381,32 @@ fun SignInScreen(
               viewModel.signInWithGoogle(activity, onSignedIn)
             },
           )
+          TextButton(
+            onClick = { showEmailDialog = true },
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+          ) {
+            Icon(
+              imageVector = Icons.Default.Email,
+              contentDescription = null,
+              modifier = Modifier.size(dimens.iconSm),
+            )
+            Spacer(modifier = Modifier.width(dimens.spaceXs))
+            Text(stringResource(R.string.signin_email_button))
+          }
         }
       }
+    }
+
+    if (showEmailDialog) {
+      EmailSignInDialog(
+        termsChecked = uiState.termsChecked,
+        onTermsCheckedChange = viewModel::setTermsChecked,
+        onDismiss = { showEmailDialog = false },
+        onSubmit = { email, password ->
+          showEmailDialog = false
+          viewModel.signInWithEmail(email, password, onSignedIn)
+        },
+      )
     }
 
     activeLegalTopic?.let { topic ->
@@ -381,6 +416,81 @@ fun SignInScreen(
       )
     }
   }
+}
+
+@Composable
+private fun EmailSignInDialog(
+  termsChecked: Boolean,
+  onTermsCheckedChange: (Boolean) -> Unit,
+  onDismiss: () -> Unit,
+  onSubmit: (String, String) -> Unit,
+) {
+  val dimens = MasjidTheme.dimens
+  val shapes = MasjidTheme.shapes
+  var email by rememberSaveable { mutableStateOf("") }
+  var password by rememberSaveable { mutableStateOf("") }
+  var passwordVisible by rememberSaveable { mutableStateOf(false) }
+
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(R.string.signin_email_dialog_title)) },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(dimens.spaceMd)) {
+        OutlinedTextField(
+          value = email,
+          onValueChange = { email = it },
+          label = { Text(stringResource(R.string.signin_email_hint)) },
+          singleLine = true,
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+          modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+          value = password,
+          onValueChange = { password = it },
+          label = { Text(stringResource(R.string.signin_password_hint)) },
+          singleLine = true,
+          visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+          trailingIcon = {
+            IconButton(onClick = { passwordVisible = !passwordVisible }) {
+              Icon(
+                imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                contentDescription = null,
+              )
+            }
+          },
+          modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier = Modifier.fillMaxWidth().clickable { onTermsCheckedChange(!termsChecked) },
+        ) {
+          Checkbox(
+            checked = termsChecked,
+            onCheckedChange = onTermsCheckedChange,
+          )
+          Text(
+            text = stringResource(R.string.signin_terms_checkbox),
+            style = MaterialTheme.typography.bodySmall,
+          )
+        }
+      }
+    },
+    confirmButton = {
+      Button(
+        onClick = { onSubmit(email, password) },
+        enabled = email.isNotBlank() && password.isNotBlank() && termsChecked,
+        shape = shapes.button,
+      ) {
+        Text(stringResource(R.string.signin_email_submit))
+      }
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss) {
+        Text(stringResource(R.string.btn_cancel))
+      }
+    },
+  )
 }
 
 @Composable
